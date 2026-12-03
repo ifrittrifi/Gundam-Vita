@@ -1,0 +1,51 @@
+# Project Progress
+
+## Status terakhir
+
+**Tahap aktif berikutnya: Executable & module audit.**
+
+| Area | Status | Bukti/catatan |
+|---|---|---|
+| Dump inventory | selesai | `gundam_inventory.txt` |
+| Executable audit | belum dikerjakan | `eboot.bin` terdata, belum dianalisis |
+| Module audit | belum dikerjakan | Banyak `.suprx` terdata |
+| PSARC audit | belum dikerjakan | `data_01.00.psarc` terdata |
+| Asset audit | belum dikerjakan | Belum ada ekstraksi/validasi |
+| Gameplay mapping | belum dikerjakan | Belum ada function map |
+| Switch runtime | belum dikerjakan | Belum ada implementasi |
+| Gameplay NRO | belum dikerjakan | Belum ada build |
+
+## Hasil terverifikasi
+
+### 1. Inventory dump — selesai
+
+Sumber laporan: [gundam_inventory.txt](../gundam_inventory.txt)
+
+- Jumlah file: **557**
+- Total ukuran: **1,494,277,064 byte**
+- `eboot.bin`: **3,337,984 byte**
+- `data_01.00.psarc`: **667,766,777 byte**
+- `movie/demo.usm`: **28,074,624 byte**
+- `sce_module` berisi beberapa modul sistem Vita.
+- `40msc` berisi banyak modul dengan nama pola motion/unit.
+- `50ai` berisi kelompok modul AI RTS dan unit.
+- `80snd` berisi data audio, termasuk pasangan `.acb/.awb` dan file `.acf`.
+
+## Interpretasi awal — belum dikonfirmasi
+
+- Penamaan `40msc` dan `50ai` mengindikasikan pengelompokan motion dan AI, tetapi fungsi setiap modul belum diverifikasi.
+- Kehadiran `.suprx` menunjukkan modul spesifik platform Vita yang perlu dianalisis sebelum menentukan strategi port.
+- File PSARC besar kemungkinan menjadi kontainer data utama, tetapi struktur dan format internalnya belum diperiksa.
+- Audio CRI dan video USM perlu diuji dengan parser/decoder yang sesuai.
+
+## Langkah berikutnya
+
+1. Analisis header dan struktur `eboot.bin`.
+2. Identifikasi header, tipe, import/export, dan dependency modul `.suprx`.
+3. Tentukan relasi executable dengan modul dan resource.
+4. Arsipkan laporan hasil analisis ke repo.
+5. Lanjutkan audit PSARC dan aset setelah executable map tersedia.
+
+## Catatan pembaruan
+
+Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, file input, artefak output, hasil, dan keterbatasan. Status roadmap hanya dinaikkan berdasarkan hasil yang benar-benar tersedia.
