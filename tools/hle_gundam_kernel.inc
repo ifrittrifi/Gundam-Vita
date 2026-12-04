@@ -15,7 +15,7 @@ void hlen_sceKernelCloseMutex(CPU *c) { c->r[0] = kget(c->r[0], K_MUTEX) ? 0 : E
 void hlen_sceKernelCancelSema(CPU *c) {   /* (semaid, setCount, int *numWait) */
     KObj *o = kget(c->r[0], K_SEMA); if (!o) { c->r[0] = ERR_UNKNOWN_UID; return; }
     pthread_mutex_lock(&o->m);
-    if ((int)c->r[1] >= 0) o->count = (int)c->r[1];
+    o->count = (int)c->r[1] >= 0 ? (int)c->r[1] : o->sem_init;
     pthread_cond_broadcast(&o->cv);
     pthread_mutex_unlock(&o->m);
     if (c->r[2]) ST32(c->r[2], 0);

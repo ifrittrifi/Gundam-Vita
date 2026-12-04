@@ -139,3 +139,11 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 
 - Build `e8522da` teruji: `__stack_chk_fail` teratasi; stage dan tekstur termuat, shader adegan dikompilasi, lalu tiap swap 500 ms dengan 0 draw (game berhenti mengirim frame; tidak ada crash).
 - Titik macet belum diketahui. Ditambah pendeteksi macet (`tools/switch_hang.inc`): 12 detik tanpa flip → posisi semua thread ditulis ke `debug.log`. Hanya dicek sintaks; belum di-build lokal maupun diuji di Switch.
+
+### 2026-12-05 — Pengembangan pindah ke `main`; uji kesebelas: macet di Story terlacak
+
+- `main` di-fast-forward dari `audit-dan-rekompilasi`; workflow kini berjalan pada push ke `main`.
+- Log `[macet]` (build `b953153`): thread utama menunggu semaphore "pekerjaan selesai"; thread pekerja tidur di `sceKernelWaitLwCond`.
+- Cacat di HLE referensi: `WaitLwCond` melepas lwmutex sebelum terdaftar sebagai penunggu, sehingga sinyal bisa hilang. Diperbaiki di `port_runtime.py`; `CancelSema(-1)` juga kini mengembalikan nilai awal.
+- Uji host pola job system: versi lama macet 3/3, versi baru lolos 200000 putaran 3/3. Belum diuji di Switch.
+- Build CI sejak commit pindah `main` gagal: `tools/fetch_reference.sh` tidak bisa mengambil `SenranEV-Vita` tanpa login.

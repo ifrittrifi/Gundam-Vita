@@ -23,6 +23,13 @@ def patch(path, table):
     open(path, "w", encoding="utf-8").write(s)
 
 
+def exact(path, old, new):
+    s = open(path, encoding="utf-8").read()
+    if s.count(old) != 1:
+        raise SystemExit("penggantian harus kena tepat sekali di " + path)
+    open(path, "w", encoding="utf-8").write(s.replace(old, new))
+
+
 def main(ref, out, link):
     for d in ("TOOLS", "SOURCE", "THIRD_PARTY"):
         shutil.copytree(os.path.join(ref, d), os.path.join(out, d))
@@ -72,6 +79,28 @@ def main(ref, out, link):
     patch(cpp, {r"static unsigned n;\n(?=        if \(n < 5)": "static unsigned n;\n        gundam_flips = gundam_flips + 1;\n"})
     s = open(cpp, encoding="utf-8").read()
     open(cpp, "w", encoding="utf-8").write('#ifdef __SWITCH__\nextern "C" volatile unsigned gundam_flips;\n#endif\n' + s)
+    kernel = os.path.join(hle, "hle_kernel.c")
+    # WaitLwCond: daftar sebagai penunggu SEBELUM lwmutex dilepas; kalau tidak, sinyal yang datang di sela itu
+    # hilang (di Gundam: semua thread pekerja tidur, thread utama menunggu selamanya).
+    exact(kernel, """    pthread_mutex_lock(&mx->m);
+    int saved = mx->count;
+    mx->owned = 0; mx->count = 0; pthread_cond_broadcast(&mx->cv);
+    pthread_mutex_unlock(&mx->m);
+    struct timespec dl; int hd = 0, to = 0;
+    pthread_mutex_lock(&o->m);
+    uint64_t gen = o->signal_gen; o->waiters++;
+""", """    struct timespec dl; int hd = 0, to = 0;
+    pthread_mutex_lock(&o->m);
+    uint64_t gen = o->signal_gen; o->waiters++;
+    pthread_mutex_lock(&mx->m);
+    int saved = mx->count;
+    mx->owned = 0; mx->count = 0; pthread_cond_broadcast(&mx->cv);
+    pthread_mutex_unlock(&mx->m);
+""")
+    # CancelSema(setCount = -1) mengembalikan hitungan ke nilai awal: simpan nilai awalnya.
+    exact(kernel, "int sem_max, deleted;", "int sem_max, sem_init, deleted;")
+    exact(kernel, "kobj[i].count = (int)c->r[2]; kobj[i].sem_max = (int)c->r[3];",
+          "kobj[i].count = kobj[i].sem_init = (int)c->r[2]; kobj[i].sem_max = (int)c->r[3];")
     with open(os.path.join(tools, "hle_gundam_kernel.inc"), encoding="utf-8") as inc, \
          open(os.path.join(hle, "hle_kernel.c"), "a", encoding="utf-8") as f:
         f.write(inc.read())
