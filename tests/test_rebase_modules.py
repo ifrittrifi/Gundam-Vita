@@ -5,7 +5,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import rebase_modules as rm
 
-PREP = os.path.join(ROOT, "third_party", "ref", "senranev", "TOOLS", "vita_elf_prep.py")
+PREP = os.path.join(ROOT, "vendor", "senran", "TOOLS", "vita_elf_prep.py")
 
 
 def make_module():

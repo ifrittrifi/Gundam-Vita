@@ -4,7 +4,7 @@
 # Hasil adalah turunan kode game: jangan di-commit atau diunggah ke tempat publik.
 set -eu
 R=$(cd "$(dirname "$0")/../.." && pwd); DUMP=$1; W=$2
-REF=$R/third_party/ref/senranev
+REF=$R/vendor/senran
 [ -e "$W/gen" ] && { echo "$W/gen sudah ada; pakai folder baru"; exit 1; }
 mkdir -p "$W/gen"
 python3 "$R/tools/patch_armrecomp.py" "$REF/TOOLS/recomp" "$W/tools"

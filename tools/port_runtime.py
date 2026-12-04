@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Salin runtime referensi (SenranEV) ke folder baru dan sesuaikan alamat/nama untuk PCSE00915.
 
-Pemakaian: python3 port_runtime.py <referensi_senranev> <folder_baru> <folder_link>
+Pemakaian: python3 port_runtime.py <vendor/senran> <folder_baru> <folder_link>
 Tiap penggantian wajib kena; bila tidak, skrip gagal (referensi berubah).
 """
 import os, re, shutil, sys
