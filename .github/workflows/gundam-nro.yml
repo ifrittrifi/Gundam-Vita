@@ -3,7 +3,7 @@ name: gundam-nro
 on:
   workflow_dispatch:
   push:
-    branches: [audit-dan-rekompilasi]
+    branches: [main]
     paths: ['dump/**', 'tools/**', '.github/workflows/gundam-nro.yml']
 permissions:
   contents: read

@@ -2,7 +2,7 @@ name: renderer-check
 on:
   workflow_dispatch:
   push:
-    branches: [audit-dan-rekompilasi]
+    branches: [main]
     paths: ['platform/**', 'tools/fetch_reference.sh', '.github/workflows/renderer-check.yml']
 permissions:
   contents: read
