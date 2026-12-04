@@ -68,6 +68,13 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Input: ELF terdekripsi dari dump pengguna (tidak ada di repo). Skrip: `tools/ci/recompile.sh`.
 - 32.568 fungsi ditautkan; eboot 99,19% tanpa instruksi UNIMPL (223 fungsi parsial, terutama `vshr.u64` dan `vcgt.u32`).
 - Boot host (x86_64, tanpa grafis): semua `module_start`, `main` eboot mencetak info build, berhenti di `sceGxmInitialize`.
-- Belum: build NRO, uji di Switch, aset/PSARC, audio, input.
+- Belum saat itu: build NRO, uji di Switch, aset/PSARC, audio, input.
 - Hanya modul unit rx78, czak, zak2 dan satu RTS AI yang tersedia; modul lain akan berhenti bila dipanggil.
 - Relokasi format 3 belum didukung (libssl, libpvf, libSceFt2 dilewati).
+
+### 2026-12-04 — Uji pertama di Switch
+
+- NRO berjalan: NVK/GXM siap, semua `module_start`, eboot mencetak info build.
+- Crash: tulis ke alamat guest 0 di `f_810226F4` (init heap). Penyebab: `sceKernelGetFreeMemorySize` melaporkan nilai bukan kelipatan halaman, alokasi `cmn_common` ditolak.
+- Perbaikan di `tools/port_runtime.py`; direproduksi dan diverifikasi di host. Belum diuji ulang di Switch.
+- Tambah HLE di `tools/hle_gundam.c`. Masih belum ada antara lain: Audiodec, sceIoDopen/Dread, beberapa dialog.

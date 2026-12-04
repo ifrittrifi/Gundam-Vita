@@ -36,3 +36,37 @@ void hlen_sceKernelStopUnloadModule(CPU *c) {
     if (status) ST32(status, 0);
     c->r[0] = 0;
 }
+
+/* varian CB: callback belum diproses, perilakunya sama dengan versi biasa */
+void hlen_sceKernelWaitSema(CPU *c);
+void hlen_sceKernelWaitSemaCB(CPU *c) { hlen_sceKernelWaitSema(c); }
+
+/* fungsi lain yang diimpor eboot dan belum ada di referensi */
+#include <sys/stat.h>
+#include <unistd.h>
+#include <time.h>
+void hlen_sceCtrlReadBufferPositive(CPU *c);
+void hlen_sceCtrlPeekBufferPositive(CPU *c) { hlen_sceCtrlReadBufferPositive(c); }
+void hlen_sceRtcGetTickResolution(CPU *c) { c->r[0] = 1000000u; }
+OK(sceAppUtilSaveDataSlotSetParam)
+OK(sceAppUtilMusicMount)
+OK(sceAppUtilMusicUmount)
+OK(sceNetCtlAdhocUnregisterCallback)
+OK(sceNpBasicRegisterInGameDataMessageHandler)
+OK(sceNpBasicUnregisterInGameDataMessageHandler)
+OK(sceDisplayRegisterVblankStartCallback)   /* callback tidak pernah dipanggil */
+void hlen_sceDisplayWaitVblankStartMulti(CPU *c) {
+    uint64_t ns = 16666667ull * (c->r[0] ? c->r[0] : 1);
+    struct timespec t = { (time_t)(ns / 1000000000ull), (long)(ns % 1000000000ull) };
+    nanosleep(&t, NULL);
+    c->r[0] = 0;
+}
+static void path_op(CPU *c, int op) {
+    char p[1024];
+    hle_map_path(GSTR(c->r[0]), p, sizeof p);
+    int r = op == 0 ? mkdir(p, 0777) : op == 1 ? unlink(p) : rmdir(p);
+    c->r[0] = r ? 0x80010002u : 0;
+}
+void hlen_sceIoMkdir(CPU *c) { path_op(c, 0); }
+void hlen_sceIoRemove(CPU *c) { path_op(c, 1); }
+void hlen_sceIoRmdir(CPU *c) { path_op(c, 2); }
