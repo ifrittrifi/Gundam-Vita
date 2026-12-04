@@ -48,9 +48,10 @@ def main(ref, out, link):
     patch(os.path.join(out, "TOOLS", "recomp", "main_boot.c"), {"PCSE00787": "PCSE00915"})
 
     patch(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"),
-          {"Senran Kagura: Estival Versus": "Gundam Extreme VS-Force", "SenranEV-Vita": "Gundam-Vita",
-           "Senran-Switch": "Gundam-Switch", r' --icon="\$C/switch/icon.jpg"': ""})
+          {"Senran Kagura: Estival Versus": "Mobile Suit Gundam: Extreme VS Force", "SenranEV-Vita": "Gundam-Vita",
+           "Senran-Switch": "Gundam-Switch"})
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hle_gundam.c"), hle)
+    shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.jpg"), sw)  # ikon NRO 256x256
 
     # Variabel import yang dipakai HLE referensi tetapi tidak diimpor Gundam: beri alamat cadangan.
     have = set(re.findall(r"#define (VAR_\w+)", open(os.path.join(link, "recomp_vars.h")).read()))
