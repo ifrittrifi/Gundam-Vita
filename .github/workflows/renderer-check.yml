@@ -1,0 +1,30 @@
+name: renderer-check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  nro:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ambil referensi dan SDK
+        run: |
+          set -eu
+          sh tools/fetch_reference.sh
+          out=$(sh third_party/ref/mesabo2/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")
+          echo "$out"
+          echo "$out" | tail -n1 >> "$GITHUB_ENV"
+      - name: Bangun NRO (devkitA64)
+        run: |
+          docker run --rm -e MESA_SDK=/mesa-sdk -v "$MESA_SDK:/mesa-sdk:ro" -v "$GITHUB_WORKSPACE:/src" -v "$RUNNER_TEMP/out:/out" \
+            devkitpro/devkita64:latest sh -euc '
+              dkp-pacman -S --needed --noconfirm switch-cmake switch-zlib switch-libexpat >/dev/null
+              export DEVKITPRO=/opt/devkitpro
+              cmake -S /src/platform/switch/renderer_check -B /out/b -DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DMESA_SDK=/mesa-sdk
+              cmake --build /out/b -j"$(nproc)"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gundam-renderer-check
+          path: ${{ runner.temp }}/out/b/*.nro
+          if-no-files-found: error

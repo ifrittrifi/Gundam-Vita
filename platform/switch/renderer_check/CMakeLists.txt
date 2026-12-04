@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(gundam_renderer_check C CXX)
+set(MESABO2_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../third_party/ref/mesabo2" CACHE PATH "Folder MesaBO2-Switch")
+include(${MESABO2_DIR}/cmake/MesaBO2Switch.cmake)
+add_executable(renderer_check main.cpp)
+target_link_libraries(renderer_check PRIVATE MesaBO2::Runtime)
+nx_generate_nacp(renderer_check.nacp NAME "Gundam Renderer Check" AUTHOR "Gundam-Vita" VERSION "0.1")
+nx_create_nro(renderer_check NACP renderer_check.nacp)

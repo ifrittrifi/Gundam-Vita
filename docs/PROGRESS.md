@@ -7,9 +7,9 @@
 | Area | Status | Bukti/catatan |
 |---|---|---|
 | Dump inventory | selesai | `gundam_inventory.txt` |
-| Executable audit | belum dikerjakan | `eboot.bin` terdata, belum dianalisis |
-| Module audit | belum dikerjakan | Banyak `.suprx` terdata |
-| PSARC audit | belum dikerjakan | `data_01.00.psarc` terdata |
+| Executable audit | berlangsung | Skrip `tools/vita_audit.py` siap; belum dijalankan pada dump |
+| Module audit | berlangsung | 253 `.suprx` terdata; menunggu hasil skrip |
+| PSARC audit | berlangsung | Pembaca indeks siap; belum dijalankan pada dump |
 | Asset audit | belum dikerjakan | Belum ada ekstraksi/validasi |
 | Gameplay mapping | belum dikerjakan | Belum ada function map |
 | Switch runtime | belum dikerjakan | Belum ada implementasi |
@@ -49,3 +49,16 @@ Sumber laporan: [gundam_inventory.txt](../gundam_inventory.txt)
 ## Catatan pembaruan
 
 Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, file input, artefak output, hasil, dan keterbatasan. Status roadmap hanya dinaikkan berdasarkan hasil yang benar-benar tersedia.
+
+### 2026-12-04 — Alat audit
+
+- Tool: `tools/vita_audit.py` (lihat [AUDIT_TOOL.md](AUDIT_TOOL.md)).
+- Verifikasi: unit test data sintetis (`python -m unittest discover -s tests`).
+- Inventaris dicek ulang: 557 file, 1.494.277.064 byte, cocok.
+- Keterbatasan: belum ada hasil dari dump asli.
+
+### 2026-12-04 — Referensi SenranEV dan MesaBO2
+
+- Arah port diubah ke rekompilasi statis: [ARCHITECTURE.md](ARCHITECTURE.md).
+- `tools/rebase_modules.py`: diuji sintetis, termasuk relokasi oleh `vita_elf_prep.py` SenranEV.
+- NRO uji renderer dan workflow `renderer-check`: belum dibangun, belum diuji.

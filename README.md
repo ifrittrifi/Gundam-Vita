@@ -9,7 +9,7 @@ Proyek reverse engineering dan native-porting untuk mempelajari kemungkinan memb
 - Sumber: dump PS Vita milik pengguna, Title ID `PCSE00915`
 - Lokasi kerja Android/Termux: `/storage/emulated/0/AGUNDAM/PCSE00915`
 - Target: Nintendo Switch Homebrew (`.nro`)
-- Metode: reverse engineering dan native reimplementation/porting; bukan menjalankan executable Vita secara langsung di Switch.
+- Metode: rekompilasi statis + HLE, renderer Vulkan MesaBO2 (lihat [ARCHITECTURE.md](docs/ARCHITECTURE.md)); executable Vita tidak dijalankan langsung di Switch.
 
 ## Temuan awal
 

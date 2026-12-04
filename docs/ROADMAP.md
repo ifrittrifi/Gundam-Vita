@@ -5,7 +5,7 @@ Target akhir roadmap ini adalah **vertical slice gameplay yang dapat dimainkan d
 | Tahap | Status | Kriteria selesai |
 |---|---|---|
 | 1. Dump inventory | selesai | Inventaris file dan ukuran tersimpan |
-| 2. Executable & module audit | belum dikerjakan | Format eboot, ELF/SELF, import/export, dependency dan modul dipetakan |
+| 2. Executable & module audit | berlangsung | Format eboot, ELF/SELF, import/export, dependency dan modul dipetakan |
 | 3. PSARC/container audit | belum dikerjakan | Struktur arsip, tabel file, kompresi dan ekstraksi tervalidasi |
 | 4. Asset format audit | belum dikerjakan | Format model, tekstur, skeleton, motion, stage dan konfigurasi dikenali |
 | 5. Asset extraction & validation | belum dikerjakan | Sampel aset diekstrak dan diverifikasi dengan tool/viewer |
@@ -31,7 +31,7 @@ Catatan:
 
 ## Tahap 2 — Executable dan modul
 
-**Status: belum dikerjakan**
+**Status: berlangsung** — alat audit siap, belum dijalankan pada dump.
 
 Rencana:
 - Identifikasi header `eboot.bin` dan jenis executable.
@@ -81,6 +81,8 @@ Sasaran pemetaan:
 - AI unit, navigation, behavior/state machine.
 - Partner/support, mission flow, UI battle, pause, dan result.
 - Timing, parameter, serta hubungan motion dengan gameplay state.
+
+Arah terbaru: [ARCHITECTURE.md](ARCHITECTURE.md) (rekompilasi statis).
 
 Prioritasnya adalah menemukan dan memahami implementasi asli sebanyak mungkin. Sistem tidak akan ditulis ulang satu per satu sebelum bukti menunjukkan bagian mana yang tidak dapat dipakai ulang atau perlu diganti.
 
