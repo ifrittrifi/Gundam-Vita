@@ -53,6 +53,10 @@ def main(ref, out, link):
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hle_gundam.c"), hle)
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.jpg"), sw)  # ikon NRO 256x256
     tools = os.path.dirname(os.path.abspath(__file__))
+    # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
+    shutil.copy(os.path.join(tools, "switch_crash.c"), sw)
+    patch(os.path.join(sw, "switch_setup.c"),
+          {r"    romfsInit\(\);\n": "    romfsInit();\n    { void switch_crash_prepare(void); switch_crash_prepare(); }\n"})
     shutil.copy(os.path.join(tools, "hle_gundam_extra.c"), hle)
     with open(os.path.join(tools, "hle_gundam_kernel.inc"), encoding="utf-8") as inc, \
          open(os.path.join(hle, "hle_kernel.c"), "a", encoding="utf-8") as f:

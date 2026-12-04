@@ -101,3 +101,9 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Fungsi RTC, direktori, dan strlcpy/strlcat diuji kecil di host. Sisanya hanya dikompilasi. Belum diuji di Switch.
 - Masih belum ada antara lain: SceAudiodec (5), SceSslInternal, CancelSema, CreateCallback, sceClibMspaceRealloc.
 - `data_00.01.psarc` tidak ditemukan di kartu SD pengguna (belum diketahui apakah memang ada).
+
+### 2026-12-04 — Uji kelima di Switch: layar hitam lalu crash
+
+- Game sampai membuat thread grafis dan CRI; belum ada frame yang ditampilkan.
+- Laporan Atmosphère menunjukkan pencatat crash lama berulang crash saat menulis lewat stdio, sehingga lokasi asli hilang.
+- Pencatat diganti (`tools/switch_crash.c`): menulis `sdmc:/switch/Gundam-Switch/crash.txt` lewat libnx fs. Penyebab crash asli belum diketahui. Pencatat baru belum diuji di Switch.
