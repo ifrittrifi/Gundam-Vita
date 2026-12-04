@@ -64,6 +64,9 @@ def main(ref, out, link):
     with open(os.path.join(tools, "hle_gundam_kernel.inc"), encoding="utf-8") as inc, \
          open(os.path.join(hle, "hle_kernel.c"), "a", encoding="utf-8") as f:
         f.write(inc.read())
+    with open(os.path.join(tools, "hle_gundam_alloc.inc"), encoding="utf-8") as inc, \
+         open(os.path.join(hle, "hle_libc_alloc.c"), "a", encoding="utf-8") as f:
+        f.write(inc.read())
 
     # Variabel import yang dipakai HLE referensi tetapi tidak diimpor Gundam: beri alamat cadangan.
     have = set(re.findall(r"#define (VAR_\w+)", open(os.path.join(link, "recomp_vars.h")).read()))

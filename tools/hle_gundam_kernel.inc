@@ -11,3 +11,13 @@ void hlen_sceKernelPollSema(CPU *c) {     /* (semaid, need) */
 /* Close hanya melepas handle; objeknya dibiarkan sampai Delete. */
 void hlen_sceKernelCloseSema(CPU *c) { c->r[0] = kget(c->r[0], K_SEMA) ? 0 : ERR_UNKNOWN_UID; }
 void hlen_sceKernelCloseMutex(CPU *c) { c->r[0] = kget(c->r[0], K_MUTEX) ? 0 : ERR_UNKNOWN_UID; }
+/* penunggu tidak dibatalkan dengan galat; hitungan diset dan semua dibangunkan untuk memeriksa ulang */
+void hlen_sceKernelCancelSema(CPU *c) {   /* (semaid, setCount, int *numWait) */
+    KObj *o = kget(c->r[0], K_SEMA); if (!o) { c->r[0] = ERR_UNKNOWN_UID; return; }
+    pthread_mutex_lock(&o->m);
+    if ((int)c->r[1] >= 0) o->count = (int)c->r[1];
+    pthread_cond_broadcast(&o->cv);
+    pthread_mutex_unlock(&o->m);
+    if (c->r[2]) ST32(c->r[2], 0);
+    c->r[0] = 0;
+}

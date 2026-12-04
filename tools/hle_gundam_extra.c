@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 
 #define RET(v) do { c->r[0] = (uint32_t)(v); return; } while (0)
 #define RTC_UNIX_EPOCH  62135596800000000ull
@@ -158,3 +159,33 @@ void hlen_sceKernelGetSystemSwVersion(CPU *c) {   /* {size, char[0x1C], u32 vers
     snprintf((char *)MEM + p + 4, 0x1C, "3.60");
     ST32(p + 0x20, 0x03600000u); RET(0);
 }
+
+/* ------------------------------------------------------------- thread/proses */
+/* Eboot tidak mengimpor sceKernelNotifyCallback dkk., jadi callback cukup diberi UID dan tidak pernah dipanggil. */
+void hlen_sceKernelCreateCallback(CPU *c) { static uint32_t n; RET(0x40F00001u + __atomic_fetch_add(&n, 2, __ATOMIC_RELAXED)); }
+void hlen_sceKernelCheckWaitableStatus(CPU *c) { RET(0); }
+void hlen_sceKernelRegisterThreadEventHandler(CPU *c) { static uint32_t n; RET(0x40E00001u + __atomic_fetch_add(&n, 2, __ATOMIC_RELAXED)); }
+void hlen_sceKernelUnregisterThreadEventHandler(CPU *c) { RET(0); }
+void hlen_sceKernelGetThreadCpuAffinityMask2(CPU *c) { RET(0x70000); }   /* semua inti pengguna */
+void hlen_ksceKernelGetSystemTimeLow(CPU *c) {
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+    RET((uint32_t)((uint64_t)t.tv_sec * 1000000u + (uint64_t)t.tv_nsec / 1000u));
+}
+void hlen_sceKernelIsCalledFromSysModule(CPU *c) { RET(0); }
+void hlen_sceKernelCallModuleExit(CPU *c) { RET(0); }
+void hlen_ksceRegMgrSystemParamGetInt(CPU *c) { if (c->r[1]) ST32(c->r[1], 0); RET(0); }
+void hlen_sceKernelExitProcess(CPU *c) {
+    fprintf(stderr, "[guest] sceKernelExitProcess(%d)\n", (int)c->r[0]);
+    fsync(fileno(stderr));
+    _Exit((int)c->r[0]);
+}
+void hlen_sceDbgAssertionHandler(CPU *c) {     /* (berkas, baris, berhenti, komponen, pesan, ...) */
+    fprintf(stderr, "[assert] %s:%d %s\n", c->r[0] ? GSTR(c->r[0]) : "?", (int)c->r[1], c->r[3] ? GSTR(c->r[3]) : "");
+    if (c->r[2]) abort();
+    RET(0);
+}
+/* belum ditiru: kembalikan galat (bukan crash) dan catat */
+static void unsupported(CPU *c, const char *name, uint32_t err) { fprintf(stderr, "[stub] %s belum ditiru\n", name); c->r[0] = err; }
+void hlen_sceIoDevctl(CPU *c) { unsupported(c, "sceIoDevctl", io_err(EINVAL)); }
+void hlen_sceIoIoctl(CPU *c) { unsupported(c, "sceIoIoctl", io_err(EINVAL)); }
+void hlen_sceKernelFindMemBlockByAddr(CPU *c) { unsupported(c, "sceKernelFindMemBlockByAddr", 0x80020006u); }
