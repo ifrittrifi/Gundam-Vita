@@ -94,3 +94,18 @@ void hlen___tls_get_addr(CPU *c) {
 /* Di build Switch tidak ada yang menyediakan keduanya (referensi tidak mengimpornya). */
 void hlen_sceAppMgrIsGameProgram(CPU *c) { c->r[0] = 1; }
 void hlen_sceAppMgrIsNonGameProgram(CPU *c) { c->r[0] = 0; }
+
+/* libhttp (zlib): adler32(adler, buf, len) versi NEON diganti C (armrecomp --override 804A1CD0). */
+void f_804A1CD0(CPU *c);
+void f_804A1CD0(CPU *c) {
+    uint32_t a = c->r[0] & 0xFFFFu, b = c->r[0] >> 16, len = c->r[2];
+    if (!c->r[1]) { c->r[0] = 1; return; }
+    const uint8_t *p = MEM + c->r[1];
+    while (len) {
+        uint32_t n = len < 5552 ? len : 5552;
+        len -= n;
+        while (n--) { a += *p++; b += a; }
+        a %= 65521u; b %= 65521u;
+    }
+    c->r[0] = b << 16 | a;
+}

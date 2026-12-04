@@ -115,3 +115,9 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Ditambah SceAudiodec ATRAC9 (libatrac9); codec lain ditolak dan dicatat di log.
 - `abort()` diganti: menyimpan `debug.log`, menulis jejak ke `crash.txt`, lalu keluar.
 - Belum di-build saat catatan ini ditulis dan belum diuji di Switch. Decoder audio belum diuji dengan data nyata.
+
+### 2026-12-04 — Uji ketujuh di Switch: `UNIMPL @0x810FE138`
+
+- Build `6e25090` teruji: audio aktif, pengecekan DLC, sampai `PrxManager::Initialize`; `crash.txt` baru bekerja.
+- Penyebab: instruksi NEON belum diterjemahkan. Ditambah `vshr/vshl .u64/.s64`, `vcgt.u32`, `uqsub8` (`tools/patch_armrecomp.py`); Adler-32 NEON di libhttp diganti C (override `804A1CD0`).
+- Rekompilasi dari nol: semua modul di `dump/` tanpa UNIMPL (fungsi Thumb). Semantik NEON baru diuji kecil di host; link host berhasil. Belum diuji di Switch.
