@@ -1,0 +1,31 @@
+#!/bin/sh
+# Dump ELF terdekripsi -> kode C + runtime siap build.
+# Pakai: tools/ci/recompile.sh <folder_dump> <folder_kerja_baru>
+# Hasil adalah turunan kode game: jangan di-commit atau diunggah ke tempat publik.
+set -eu
+R=$(cd "$(dirname "$0")/../.." && pwd); DUMP=$1; W=$2
+REF=$R/third_party/ref/senranev
+[ -e "$W/gen" ] && { echo "$W/gen sudah ada; pakai folder baru"; exit 1; }
+mkdir -p "$W/gen"
+# urutan = urutan module_start; eboot terakhir
+M2C=$(cd "$DUMP" && ls m2c_*.elf | sed 's/\.elf$//')
+MODS="libc libfiber libult libfios2 libSceJson libhttp adhoc_matching $M2C eboot"
+ARGS=""
+for m in $MODS; do
+    echo "== $m"
+    python3 "$REF/TOOLS/vita_elf_prep.py" "$DUMP/$m.elf" "$W/w_$m" --nid-db "$REF/THIRD_PARTY/vita-headers/db" > /dev/null
+    stop=""; extra=""; flag=""
+    case $m in
+        eboot) sed -i 's/^name\tmain$/name\teboot/' "$W/w_$m/module.txt"
+               stop="--stop-address=0x$(sort "$W/w_$m/imports.tsv" | head -n 1 | cut -f 1)" ;;
+        libc) extra="--override 8032BA18,8032BA28,8032BA38,8032BA48,8032BA58"; flag=":fallback:nostart" ;;
+        libfiber) extra="--override 80481000,80481064,80481098,804810B0,804810E4 --setjmp 80481098" ;;
+    esac
+    llvm-objdump -d --triple=thumbv7a-none-eabi --mcpu=cortex-a9 --mattr=+neon,+vfp3,+fp16 $stop "$W/w_$m/linked.elf" > "$W/w_$m/raw.s"
+    python3 "$REF/TOOLS/recomp/armrecomp.py" "$W/w_$m" "$W/o_$m" $extra > /dev/null
+    cp "$W/o_$m"/recomp_*_[0-9]*.c "$W/gen/"
+    ARGS="$ARGS $W/w_$m:$W/o_$m$flag"
+done
+python3 "$REF/TOOLS/recomp/recomp_link.py" "$W/link" $ARGS
+python3 "$R/tools/port_runtime.py" "$REF" "$W/rt" "$W/link"
+cp "$W"/link/* "$W/gen/"

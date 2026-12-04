@@ -62,3 +62,12 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Arah port diubah ke rekompilasi statis: [ARCHITECTURE.md](ARCHITECTURE.md).
 - `tools/rebase_modules.py`: diuji sintetis, termasuk relokasi oleh `vita_elf_prep.py` SenranEV.
 - NRO uji renderer dan workflow `renderer-check`: belum dibangun, belum diuji.
+
+### 2026-12-04 — Rekompilasi dan boot pertama di host
+
+- Input: ELF terdekripsi dari dump pengguna (tidak ada di repo). Skrip: `tools/ci/recompile.sh`.
+- 32.568 fungsi ditautkan; eboot 99,19% tanpa instruksi UNIMPL (223 fungsi parsial, terutama `vshr.u64` dan `vcgt.u32`).
+- Boot host (x86_64, tanpa grafis): semua `module_start`, `main` eboot mencetak info build, berhenti di `sceGxmInitialize`.
+- Belum: build NRO, uji di Switch, aset/PSARC, audio, input.
+- Hanya modul unit rx78, czak, zak2 dan satu RTS AI yang tersedia; modul lain akan berhenti bila dipanggil.
+- Relokasi format 3 belum didukung (libssl, libpvf, libSceFt2 dilewati).

@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Salin runtime referensi (SenranEV) ke folder baru dan sesuaikan alamat/nama untuk PCSE00915.
+
+Pemakaian: python3 port_runtime.py <referensi_senranev> <folder_baru> <folder_link>
+Tiap penggantian wajib kena; bila tidak, skrip gagal (referensi berubah).
+"""
+import os, re, shutil, sys
+
+FIBER = {"80445%03X" % o: "80481%03X" % o for o in (0x000, 0x064, 0x098, 0x0B0, 0x0E4, 0x124, 0x128, 0x148, 0x05D)}
+# wrapper malloc/free/calloc/realloc/memalign di libc (dari ekspor modul libc dump ini)
+ALLOC = {"8032A9C4": "8032BA18", "8032A9D4": "8032BA28", "8032A9E4": "8032BA38",
+         "8032A9F4": "8032BA48", "8032AA04": "8032BA58"}
+
+
+def patch(path, table):
+    s = open(path, encoding="utf-8").read()
+    hit = 0
+    for old, new in table.items():
+        s, n = re.subn(old, new, s, flags=re.I)
+        hit += n
+    if not hit:
+        raise SystemExit("tidak ada yang diganti di " + path)
+    open(path, "w", encoding="utf-8").write(s)
+
+
+def main(ref, out, link):
+    for d in ("TOOLS", "SOURCE", "THIRD_PARTY"):
+        shutil.copytree(os.path.join(ref, d), os.path.join(out, d))
+    hle = os.path.join(out, "TOOLS", "recomp", "hle")
+    patch(os.path.join(hle, "hle_fiber.c"), FIBER)
+    patch(os.path.join(hle, "hle_libc_alloc.c"), ALLOC)
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch")
+    for name in ("switch_setup.c", "switch_cheat.c"):
+        patch(os.path.join(sw, name), {"Senran-Switch": "Gundam-Switch", "PCSE00787": "PCSE00915"}
+              if name == "switch_setup.c" else {"Senran-Switch": "Gundam-Switch"})
+    compat = os.path.join(out, "SOURCE", "PLATFORM", "vita3k_compat")
+    patch(os.path.join(compat, "src", "compat.cpp"), {"PCSE00787": "PCSE00915", "Senran-Switch": "Gundam-Switch"})
+    patch(os.path.join(compat, "include", "io", "state.h"), {"PCSE00787": "PCSE00915"})
+    patch(os.path.join(out, "TOOLS", "recomp", "main_boot.c"), {"PCSE00787": "PCSE00915"})
+
+    patch(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"),
+          {"Senran Kagura: Estival Versus": "Gundam Extreme VS-Force", "SenranEV-Vita": "Gundam-Vita",
+           "Senran-Switch": "Gundam-Switch", r' --icon="\$C/switch/icon.jpg"': ""})
+    shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hle_gundam.c"), hle)
+
+    # Variabel import yang dipakai HLE referensi tetapi tidak diimpor Gundam: beri alamat cadangan.
+    have = set(re.findall(r"#define (VAR_\w+)", open(os.path.join(link, "recomp_vars.h")).read()))
+    used = set()
+    for f in os.listdir(hle):
+        used |= set(re.findall(r"\bVAR_Sce\w+_[0-9A-F]{8}\b", open(os.path.join(hle, f), encoding="utf-8").read()))
+    with open(os.path.join(link, "recomp_vars.h"), "a") as f:
+        for i, v in enumerate(sorted(used - have)):
+            f.write("#define %s 0x%08Xu  /* cadangan: tidak diimpor */\n" % (v, 0x8F080000 + i * 0x1000))
+    print("runtime disesuaikan; variabel cadangan:", len(used - have))
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:4])

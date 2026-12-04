@@ -1,0 +1,45 @@
+# NRO game penuh. Butuh folder dump/ (ELF terdekripsi) di repo ini; repo WAJIB privat.
+name: gundam-nro
+on:
+  workflow_dispatch:
+  push:
+    branches: [audit-dan-rekompilasi]
+    paths: ['dump/**', 'tools/**', '.github/workflows/gundam-nro.yml']
+permissions:
+  contents: read
+jobs:
+  nro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Tolak bila repo publik
+        run: test "${{ github.event.repository.private }}" = "true"
+      - uses: actions/checkout@v4
+      - name: Cek dump
+        id: dump
+        run: test -f dump/eboot.elf && echo "ada=1" >> "$GITHUB_OUTPUT" || echo "::warning::dump/ belum ada, build dilewati"
+      - name: Ambil referensi, SDK, llvm
+        if: steps.dump.outputs.ada
+        run: |
+          set -eu
+          sh tools/fetch_reference.sh
+          out=$(sh third_party/ref/mesabo2/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")
+          echo "$out" | tail -n1 >> "$GITHUB_ENV"
+          sudo apt-get update && sudo apt-get install -y llvm
+      - name: Rekompilasi
+        if: steps.dump.outputs.ada
+        run: sh tools/ci/recompile.sh "$PWD/dump" "$RUNNER_TEMP/work"
+      - name: Bangun NRO (devkitA64)
+        if: steps.dump.outputs.ada
+        run: |
+          docker run --rm -e MESA_SDK=/mesa-sdk -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/work:/work" \
+            devkitpro/devkita64:latest sh /work/rt/TOOLS/ci/switch_compile_check.sh /work/gen /work/out
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.dump.outputs.ada
+        with:
+          name: Gundam-Switch
+          path: |
+            ${{ runner.temp }}/work/out/Gundam-Switch.nro
+            ${{ runner.temp }}/work/out/report.txt
+          if-no-files-found: warn
+          retention-days: 7
