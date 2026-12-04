@@ -93,3 +93,11 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Host lolos sampai `PrxManager::Initialize`, lalu berhenti karena PC tidak punya `data_*.psarc`. Uji host berhenti di situ; belum diuji di Switch.
 - Data game dibaca dari `sdmc:/switch/Gundam-Switch/PCSE00915/`.
 - Modul unit `m2c_*` lain belum ada di `dump/` (hanya rx78, czak, zak2, dan satu rts).
+
+### 2026-12-04 — Uji keempat di Switch: `sceRtcGetTime64_t`
+
+- Perbaikan `_Ctype` berhasil di Switch: game berjalan sampai membaca arsip data, lalu berhenti pada HLE yang belum ada.
+- Ditambah (`tools/hle_gundam_extra.c`, `tools/hle_gundam_kernel.inc`): SceRtc, sceClib string, sceIo direktori/rename/pwrite/stat, PollSema/CloseSema/CloseMutex, versi sistem.
+- Fungsi RTC, direktori, dan strlcpy/strlcat diuji kecil di host. Sisanya hanya dikompilasi. Belum diuji di Switch.
+- Masih belum ada antara lain: SceAudiodec (5), SceSslInternal, CancelSema, CreateCallback, sceClibMspaceRealloc.
+- `data_00.01.psarc` tidak ditemukan di kartu SD pengguna (belum diketahui apakah memang ada).

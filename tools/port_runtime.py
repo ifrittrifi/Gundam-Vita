@@ -52,6 +52,11 @@ def main(ref, out, link):
            "Senran-Switch": "Gundam-Switch"})
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hle_gundam.c"), hle)
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.jpg"), sw)  # ikon NRO 256x256
+    tools = os.path.dirname(os.path.abspath(__file__))
+    shutil.copy(os.path.join(tools, "hle_gundam_extra.c"), hle)
+    with open(os.path.join(tools, "hle_gundam_kernel.inc"), encoding="utf-8") as inc, \
+         open(os.path.join(hle, "hle_kernel.c"), "a", encoding="utf-8") as f:
+        f.write(inc.read())
 
     # Variabel import yang dipakai HLE referensi tetapi tidak diimpor Gundam: beri alamat cadangan.
     have = set(re.findall(r"#define (VAR_\w+)", open(os.path.join(link, "recomp_vars.h")).read()))
