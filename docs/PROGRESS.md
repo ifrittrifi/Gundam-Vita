@@ -85,3 +85,11 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Perbaikan: HLE di `tools/hle_gundam.c`. SenranEV tidak memiliki penanganan TLS.
 - Direproduksi di host dengan halaman nol dilindungi (`mprotect`), lalu lolos. Belum diuji di Switch.
 - Host berikutnya berhenti di `f_81055088` dengan stub GXM kosong; belum diketahui apakah terjadi juga di Switch.
+
+### 2026-12-04 — Uji ketiga di Switch: `_Ctype`
+
+- Crash di `f_81055088` (thread `SceFiosIO host0:`, alamat 0xE6): variabel impor `_Ctype` (SceLibc 3CE6109D) tidak diisi. Diisi dari penunjuk tabel milik libc dump (`tools/port_runtime.py`).
+- `sceAppMgrIsGameProgram`/`IsNonGameProgram` ternyata tidak ada di build Switch (hanya tiruan di uji host); ditambahkan.
+- Host lolos sampai `PrxManager::Initialize`, lalu berhenti karena PC tidak punya `data_*.psarc`. Uji host berhenti di situ; belum diuji di Switch.
+- Data game dibaca dari `sdmc:/switch/Gundam-Switch/PCSE00915/`.
+- Modul unit `m2c_*` lain belum ada di `dump/` (hanya rx78, czak, zak2, dan satu rts).

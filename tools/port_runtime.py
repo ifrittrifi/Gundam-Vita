@@ -34,6 +34,10 @@ def main(ref, out, link):
     patch(os.path.join(hle, "hle_kernel.c"),
           {r"uint32_t free_ = GUEST_HEAP_SIZE - g_heap\.used;":
            "uint32_t free_ = (GUEST_HEAP_SIZE - g_heap.used) & ~0xFFFFFu;\n    if (free_ > 0x16000000u) free_ = 0x16000000u;"})
+    # _Ctype: referensi tidak memakainya; Gundam mengimpornya. Isi dengan penunjuk tabel milik libc dump.
+    patch(os.path.join(hle, "hle_crt.c"),
+          {r"ST32\(VAR_SceLibKernel_93B8AA67, 0x5EC0A11Eu\);":
+           "ST32(VAR_SceLibKernel_93B8AA67, 0x5EC0A11Eu);\n    ST32(VAR_SceLibc_3CE6109D, LD32(0x80364158u));"})
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch")
     for name in ("switch_setup.c", "switch_cheat.c"):
         patch(os.path.join(sw, name), {"Senran-Switch": "Gundam-Switch", "PCSE00787": "PCSE00915"}

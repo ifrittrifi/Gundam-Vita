@@ -90,3 +90,7 @@ void hlen___tls_get_addr(CPU *c) {
     c->r[14] = lr;
     c->r[0] = block + offset;
 }
+
+/* Di build Switch tidak ada yang menyediakan keduanya (referensi tidak mengimpornya). */
+void hlen_sceAppMgrIsGameProgram(CPU *c) { c->r[0] = 1; }
+void hlen_sceAppMgrIsNonGameProgram(CPU *c) { c->r[0] = 0; }
