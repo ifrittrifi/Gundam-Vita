@@ -134,3 +134,8 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Build `2ddab92` teruji: video pembuka tampil, ±100 detik berjalan (±28 fps di menu), Story memuat stage dan modul `m2c_*`, lalu berhenti saat membaca `..._pattern01_event.tbb`.
 - Penyebab: `setjmp`/`longjmp` libc guest (dipakai skrip gerak & AI) tidak melompat di C hasil rekompilasi; eksekusi lanjut setelah `longjmp` dengan register/stack yang sudah diganti.
 - Perbaikan: pemanggil `setjmp` dibungkus `setjmp` host (`patch_armrecomp.py`); `longjmp` memulihkan register lewat libc guest lalu `longjmp` host (`hle_gundam.c`). Uji kecil di host lolos (3 putaran). Belum diuji di Switch.
+
+### 2026-12-05 — Uji kesepuluh di Switch: Story memuat stage lalu macet
+
+- Build `e8522da` teruji: `__stack_chk_fail` teratasi; stage dan tekstur termuat, shader adegan dikompilasi, lalu tiap swap 500 ms dengan 0 draw (game berhenti mengirim frame; tidak ada crash).
+- Titik macet belum diketahui. Ditambah pendeteksi macet (`tools/switch_hang.inc`): 12 detik tanpa flip → posisi semua thread ditulis ke `debug.log`. Hanya dicek sintaks; belum di-build lokal maupun diuji di Switch.

@@ -61,6 +61,17 @@ def main(ref, out, link):
     patch(os.path.join(sw, "switch_setup.c"),
           {r"    romfsInit\(\);\n": "    romfsInit();\n    { void switch_crash_prepare(void); switch_crash_prepare(); }\n"})
     shutil.copy(os.path.join(tools, "hle_gundam_extra.c"), hle)
+    # pendeteksi macet: dump posisi semua thread bila game berhenti mengirim frame
+    setup = os.path.join(sw, "switch_setup.c")
+    patch(setup, {r"#define MAX_TRACKED 32\n": "#define MAX_TRACKED 96\n"})
+    patch(setup, {r"void switch_setup\(void\) \{\n    mkdir": "static void gundam_watch_start(void);\nvoid switch_setup(void) {\n    mkdir"})
+    patch(setup, {r"    ram_boost\(\);      ": "    gundam_watch_start();\n    ram_boost();      "})
+    with open(os.path.join(tools, "switch_hang.inc"), encoding="utf-8") as inc, open(setup, "a", encoding="utf-8") as f:
+        f.write(inc.read())
+    cpp = os.path.join(compat, "src", "compat.cpp")
+    patch(cpp, {r"static unsigned n;\n(?=        if \(n < 5)": "static unsigned n;\n        gundam_flips = gundam_flips + 1;\n"})
+    s = open(cpp, encoding="utf-8").read()
+    open(cpp, "w", encoding="utf-8").write('#ifdef __SWITCH__\nextern "C" volatile unsigned gundam_flips;\n#endif\n' + s)
     with open(os.path.join(tools, "hle_gundam_kernel.inc"), encoding="utf-8") as inc, \
          open(os.path.join(hle, "hle_kernel.c"), "a", encoding="utf-8") as f:
         f.write(inc.read())
