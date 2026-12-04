@@ -147,3 +147,8 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Cacat di HLE referensi: `WaitLwCond` melepas lwmutex sebelum terdaftar sebagai penunggu, sehingga sinyal bisa hilang. Diperbaiki di `port_runtime.py`; `CancelSema(-1)` juga kini mengembalikan nilai awal.
 - Uji host pola job system: versi lama macet 3/3, versi baru lolos 200000 putaran 3/3. Belum diuji di Switch.
 - Build CI sejak commit pindah `main` gagal: `tools/fetch_reference.sh` tidak bisa mengambil `SenranEV-Vita` tanpa login.
+
+### 2026-12-05 — Referensi disalin ke `vendor/senran`
+
+- Referensi berganti nama menjadi `Senran-Switch` (privat); CI tidak bisa mengambilnya, jadi `TOOLS`, `SOURCE`, `THIRD_PARTY` disalin ke `vendor/senran` (tanpa `dump/` dan ikon game itu).
+- Pengecekan wajib-privat di `gundam-nro.yml` dipasang lagi. Penyesuaian runtime kena semua dan boot host sampai `PrxManager::Initialize`; NRO belum di-build saat catatan ini ditulis.

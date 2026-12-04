@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['dump/**', 'tools/**', '.github/workflows/gundam-nro.yml']
+    paths: ['dump/**', 'tools/**', 'vendor/**', '.github/workflows/gundam-nro.yml']
 permissions:
   contents: read
 jobs:
@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
+      - name: Tolak bila repo publik
+        run: test "${{ github.event.repository.private }}" = "true"
       - uses: actions/checkout@v4
       - name: Cek dump
         id: dump
