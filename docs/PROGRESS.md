@@ -78,3 +78,10 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Crash: tulis ke alamat guest 0 di `f_810226F4` (init heap). Penyebab: `sceKernelGetFreeMemorySize` melaporkan nilai bukan kelipatan halaman, alokasi `cmn_common` ditolak.
 - Perbaikan di `tools/port_runtime.py`; direproduksi dan diverifikasi di host. Belum diuji ulang di Switch.
 - Tambah HLE di `tools/hle_gundam.c`. Masih belum ada antara lain: Audiodec, sceIoDopen/Dread, beberapa dialog.
+
+### 2026-12-04 — Uji kedua di Switch: `__tls_get_addr`
+
+- Crash di `f_810226F4` berlanjut walau heap sudah teralokasi: `__tls_get_addr` (LLE libc) mengembalikan 0 karena tls_index bernilai -1.
+- Perbaikan: HLE di `tools/hle_gundam.c`. SenranEV tidak memiliki penanganan TLS.
+- Direproduksi di host dengan halaman nol dilindungi (`mprotect`), lalu lolos. Belum diuji di Switch.
+- Host berikutnya berhenti di `f_81055088` dengan stub GXM kosong; belum diketahui apakah terjadi juga di Switch.

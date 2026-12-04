@@ -70,3 +70,23 @@ static void path_op(CPU *c, int op) {
 void hlen_sceIoMkdir(CPU *c) { path_op(c, 0); }
 void hlen_sceIoRemove(CPU *c) { path_op(c, 1); }
 void hlen_sceIoRmdir(CPU *c) { path_op(c, 2); }
+
+/* __tls_get_addr: di Vita nomor modul pada tls_index diisi loader (di dump bernilai -1), sehingga versi LLE libc
+   mengembalikan 0. Hanya eboot yang memakai TLS (memsz 0x2C, tanpa data awal): satu blok nol per thread,
+   penunjuknya disimpan di slot TLS 0xFF. */
+#include "guest_heap.h"
+#define GUNDAM_TLS_SIZE 0x2Cu
+void hlen_sceKernelGetTLSAddr(CPU *c);
+void hlen___tls_get_addr(CPU *c) {
+    uint32_t offset = LD32(c->r[0] + 4), lr = c->r[14];
+    c->r[0] = 0xFF;
+    hlen_sceKernelGetTLSAddr(c);
+    uint32_t slot = c->r[0], block = LD32(slot);
+    if (!block) {
+        block = gheap_memalign(&g_heap, 16, GUNDAM_TLS_SIZE);
+        memset(MEM + block, 0, GUNDAM_TLS_SIZE);
+        ST32(slot, block);
+    }
+    c->r[14] = lr;
+    c->r[0] = block + offset;
+}
