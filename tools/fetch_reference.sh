@@ -12,5 +12,5 @@ get() { # nama url commit
     git -C "$D/$1" checkout -q FETCH_HEAD
     echo "siap: $D/$1"
 }
-get senranev https://github.com/ifrittrifi/SenranEV-Vita 2192e5e9e08f2f22d695528307660734f242f246
+get senranev https://github.com/ifrittrifi/SenranEV-Vita 5cb4708ee90efbb56da31892da5b4f9adb7a7199
 get mesabo2 https://github.com/ifrittrifi/MesaBO2-Switch 39cdbe147eee9a29358e19f314d29b9f1cd9356b

@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 alignas(16) u8 __nx_exception_stack[0x10000];
 u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
@@ -116,16 +117,16 @@ void switch_log_backtrace(void) {
     mutexLock(&lock);
     u64 bt[20];
     const int n = walk((u64)(uintptr_t)__builtin_frame_address(0), bt, 0, 20);
-    for (int i = 0; i < n; i++) {
-        u64 at; const char *name = sym_ready ? lookup(bt[i] - sym_slide, &at) : NULL;
-        fprintf(stderr, "[trace] #%d 0x%llx %.*s\n", i, (unsigned long long)(bt[i] - sym_slide),
-            name ? (int)strcspn(name, "\n") : 1, name ? name : "?");
-    }
+    /* tanpa membaca simbol: pencarian 3 MB per panggilan membuat game tersendat (temuan SenranEV 42dee86) */
+    char line[20 * 20 + 64]; int len = snprintf(line, sizeof line, "[bt] setup=0x%llx:", (unsigned long long)(uintptr_t)&switch_setup);
+    for (int i = 0; i < n && len < (int)sizeof line - 20; i++) len += snprintf(line + len, sizeof line - len, " 0x%llx", (unsigned long long)bt[i]);
+    fprintf(stderr, "%s\n", line);
     mutexUnlock(&lock);
 }
 
+static int entered;
+
 void __libnx_exception_handler(ThreadExceptionDump *d) {
-    static int entered;
     /* masuk kedua kali (handler sendiri crash, atau thread lain ikut crash): berhenti, jangan timpa laporan pertama */
     if (__atomic_exchange_n(&entered, 1, __ATOMIC_SEQ_CST)) { svcSleepThread(3000000000ull); svcExitProcess(); }
     field("[crash] jenis=", d->error_desc); field(" esr=", d->esr); field(" pc=", d->pc.x); field(" lr=", d->lr.x);
@@ -142,4 +143,17 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
     bt[n++] = d->pc.x; bt[n++] = d->lr.x;
     n = walk(d->fp.x, bt, n, 32);
     trace(bt, n);
+}
+
+/* Menggantikan abort() newlib. Yang bawaan membongkar proses (fs ditutup) saat thread lain masih menulis log:
+   thread itu crash dan pesan terakhir hilang. Di sini: simpan debug.log, catat jejak, lalu keluar langsung. */
+_Noreturn void abort(void) {
+    if (!__atomic_exchange_n(&entered, 1, __ATOMIC_SEQ_CST)) {
+        fsync(fileno(stderr));
+        put("[abort] switch_setup="); puthex((u64)(uintptr_t)&switch_setup); put("\n");
+        u64 bt[32];
+        trace(bt, walk((u64)(uintptr_t)__builtin_frame_address(0), bt, 0, 32));
+        if (sd) fsFsCommit(sd);
+    } else svcSleepThread(3000000000ull);
+    svcExitProcess();
 }

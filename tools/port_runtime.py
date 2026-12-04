@@ -53,6 +53,9 @@ def main(ref, out, link):
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hle_gundam.c"), hle)
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.jpg"), sw)  # ikon NRO 256x256
     tools = os.path.dirname(os.path.abspath(__file__))
+    os.remove(os.path.join(hle, "hle_cheat_ninpou.c"))   # cheat khusus Senran
+    shutil.copy(os.path.join(tools, "hle_gundam_stubs.c"), hle)
+    shutil.copy(os.path.join(tools, "hle_gundam_audiodec.c"), hle)
     # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
     shutil.copy(os.path.join(tools, "switch_crash.c"), sw)
     patch(os.path.join(sw, "switch_setup.c"),

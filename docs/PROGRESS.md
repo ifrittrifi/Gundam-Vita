@@ -107,3 +107,11 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Game sampai membuat thread grafis dan CRI; belum ada frame yang ditampilkan.
 - Laporan Atmosphère menunjukkan pencatat crash lama berulang crash saat menulis lewat stdio, sehingga lokasi asli hilang.
 - Pencatat diganti (`tools/switch_crash.c`): menulis `sdmc:/switch/Gundam-Switch/crash.txt` lewat libnx fs. Penyebab crash asli belum diketahui. Pencatat baru belum diuji di Switch.
+
+### 2026-12-04 — Uji keenam di Switch: `sceAudiodecInitLibrary`
+
+- Dibaca dari crash report + `symbols.txt` NRO (Module Id cocok): thread utama memanggil `sceAudiodecInitLibrary` yang belum ada; thread lain lalu crash saat menulis log di tengah pembongkaran proses.
+- Acuan dinaikkan ke SenranEV `5cb4708` (`hle_cheat_ninpou.c` dibuang karena khusus Senran).
+- Ditambah SceAudiodec ATRAC9 (libatrac9); codec lain ditolak dan dicatat di log.
+- `abort()` diganti: menyimpan `debug.log`, menulis jejak ke `crash.txt`, lalu keluar.
+- Belum di-build saat catatan ini ditulis dan belum diuji di Switch. Decoder audio belum diuji dengan data nyata.
