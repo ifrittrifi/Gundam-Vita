@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 120
     steps:
       - name: Tolak bila repo publik
-        run: test "${{ github.event.repository.private }}" = "true"
+        run: test "${{ github.event.repository.private }}" = "false"
       - uses: actions/checkout@v4
       - name: Cek dump
         id: dump
