@@ -128,3 +128,9 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Ditambah: callback, event handler thread, CancelSema, MspaceRealloc, ExitProcess, assert, dan beberapa fungsi kecil. Link host berhasil; fungsi baru belum diuji terpisah maupun di Switch.
 - Eboot mengimpor 234 modul `m2c_*` yang belum ada di `dump/` (7 sudah ada). Memanggilnya akan menghentikan game.
 - Masih sengaja belum ada: SceSslInternal, sebagian SceNet, FIOS ResolveWithRange, Mspace stats, sceClibLookCtypeTable, sceKernelGetModuleInfoByAddr.
+
+### 2026-12-05 — Uji kesembilan di Switch: Story berhenti dengan `__stack_chk_fail`
+
+- Build `2ddab92` teruji: video pembuka tampil, ±100 detik berjalan (±28 fps di menu), Story memuat stage dan modul `m2c_*`, lalu berhenti saat membaca `..._pattern01_event.tbb`.
+- Penyebab: `setjmp`/`longjmp` libc guest (dipakai skrip gerak & AI) tidak melompat di C hasil rekompilasi; eksekusi lanjut setelah `longjmp` dengan register/stack yang sudah diganti.
+- Perbaikan: pemanggil `setjmp` dibungkus `setjmp` host (`patch_armrecomp.py`); `longjmp` memulihkan register lewat libc guest lalu `longjmp` host (`hle_gundam.c`). Uji kecil di host lolos (3 putaran). Belum diuji di Switch.

@@ -20,6 +20,7 @@ void hlen_sceFiosOverlayGetList02(CPU *c) { c->r[0] = 0; }
 void hlen_sceFiosOverlayGetInfoForProcess02(CPU *c) { c->r[0] = 0x80820000u; }
 /* fungsi ARM di SceLibHttp yang tidak diterjemahkan rekompiler */
 #include <stdlib.h>
+#include <pthread.h>
 void f_804A2198(CPU *c) { (void)c; fprintf(stderr, "[stub] fn 804A2198 (SceLibHttp) tidak diterjemahkan\n"); abort(); }
 
 /* Modul unit (40msc/50ai) sudah ditautkan statis dan di-start saat boot, jadi muat/lepas cukup mengembalikan UID.
@@ -108,4 +109,39 @@ void f_804A1CD0(CPU *c) {
         a %= 65521u; b %= 65521u;
     }
     c->r[0] = b << 16 | a;
+}
+
+/* ---- setjmp/longjmp guest (dipakai skrip gerak & AI di modul m2c_*) ----
+   setjmp: penerjemah membungkus pemanggil dengan setjmp host (lihat patch_armrecomp.py), lalu libc guest
+   menyimpan register ke buf. longjmp: libc guest memulihkan register (r0 = nilai), lalu longjmp host ke
+   frame C yang sama. Tanpa langkah kedua, kode jalan terus setelah longjmp dan merusak stack. */
+typedef struct JmpSlot { struct JmpSlot *next; uint32_t buf; CPU *cpu; jmp_buf jb; } JmpSlot;
+static JmpSlot *jmp_slots[1024];
+static pthread_mutex_t jmp_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static JmpSlot *jmp_find(uint32_t buf, int create) {
+    pthread_mutex_lock(&jmp_lock);
+    JmpSlot **head = &jmp_slots[(buf >> 3) % 1024], *s = *head;
+    while (s && s->buf != buf) s = s->next;
+    if (!s && create && (s = calloc(1, sizeof *s))) { s->buf = buf; s->next = *head; *head = s; }
+    pthread_mutex_unlock(&jmp_lock);
+    return s;
+}
+
+jmp_buf *gundam_jmp_slot(CPU *c) {
+    JmpSlot *s = jmp_find(c->r[0], 1);
+    if (!s) { fprintf(stderr, "[setjmp] memori habis\n"); abort(); }
+    s->cpu = c;
+    return &s->jb;
+}
+
+void hlen_longjmp(CPU *c) {
+    const uint32_t buf = c->r[0];
+    JmpSlot *s = jmp_find(buf, 0);
+    if (!s || s->cpu != c) {
+        fprintf(stderr, "[longjmp] tujuan tak dikenal: buf=0x%08X lr=0x%08X%s\n", buf, c->r[14], s ? " (thread lain)" : "");
+        abort();
+    }
+    f_80330098(c);          /* longjmp libc guest: pulihkan r4-r11, sp, lr, d8-d15; r0 = nilai */
+    longjmp(s->jb, 1);
 }

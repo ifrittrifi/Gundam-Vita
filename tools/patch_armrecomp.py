@@ -49,4 +49,12 @@ rep('''    if base in ("vceq", "vcgt", "vcge", "vclt", "vcle", "vacgt", "vacge")
         E("}"); return
     if base in ("vceq", "vcgt", "vcge", "vclt", "vcle", "vacgt", "vacge") and suf in ("f32", "i32", "s32", "u32") and len(ops) == 3:
 ''')
+# setjmp/longjmp guest (skrip gerak & AI m2c_*): setjmp harus dibungkus di frame C pemanggil agar longjmp
+# benar-benar kembali ke sana; sisi longjmp ada di hle_gundam.c.
+rep('''        E(ctx.call_expr(t, addr))
+        if t in ctx.imps and ctx.imps[t][2] in NORETURN_IMPS:''', '''        if t in ctx.imps and ctx.imps[t][2] == "setjmp":
+            E(f"{{ extern jmp_buf *gundam_jmp_slot(CPU *); if (setjmp(*gundam_jmp_slot(c)) == 0) {{ {ctx.call_expr(t, addr)} }} }}")
+            return ("call", L)
+        E(ctx.call_expr(t, addr))
+        if t in ctx.imps and ctx.imps[t][2] in NORETURN_IMPS:''')
 open(path, "w", encoding="utf-8").write(text)
