@@ -75,6 +75,18 @@ def remove_cheats(out):
     cut(screen, "    {   // cheat_dump (bawaan false)", "#endif")
 
 
+def add_draw_dump(out):
+    """Diagnostik sementara: daftar draw beberapa frame battle (lihat gundam_drawdump.inc)."""
+    d = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan")
+    shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gundam_drawdump.inc"), d)
+    scene = os.path.join(d, "scene.cpp")
+    exact(scene, "#include <cmath>\n\nnamespace renderer::vulkan {\n",
+          '#include <cmath>\n#include "gundam_drawdump.inc"\n\nnamespace renderer::vulkan {\n')
+    exact(scene, "    // can happen with asynchronous pipeline compilation\n",
+          "    gundam_draw_dump(context, type, indices.address(), count, base_vertex, mem);\n\n"
+          "    // can happen with asynchronous pipeline compilation\n")
+
+
 def main(ref, out, link):
     for d in ("TOOLS", "SOURCE", "THIRD_PARTY"):
         shutil.copytree(os.path.join(ref, d), os.path.join(out, d))
@@ -104,6 +116,7 @@ def main(ref, out, link):
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.jpg"), sw)  # ikon NRO 256x256
     tools = os.path.dirname(os.path.abspath(__file__))
     remove_cheats(out)
+    add_draw_dump(out)
     shutil.copy(os.path.join(tools, "hle_gundam_audiodec.c"), hle)
     # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
     shutil.copy(os.path.join(tools, "switch_crash.c"), sw)

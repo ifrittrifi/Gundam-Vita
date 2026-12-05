@@ -155,3 +155,5 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 
 - Menu cheat bawaan Senran (max_zeni, unlock_everything, unlimited_ultimate, health_regen, cheat_dump) dibuang lewat port_runtime.py; config.ini lama ditulis ulang tanpa bagian cheat. [B] diuji di host untuk config saja, belum di konsol.
 - Terbuka: karakter tidak kelihatan di battle; penyebab belum diketahui.
+
+- [T] Video 5 Des: battle jalan ~30 fps, HUD, stage, dan BAYANGAN mobile suit tampil; badan mobile suit (pemain dan Zaku) tidak. Tetap terjadi dengan parallel/scene_stream/async_pipeline=false. Ditambah pencatat sementara [draw] (tools/gundam_drawdump.inc) untuk mencocokkan draw pass bayangan dan pass utama.
