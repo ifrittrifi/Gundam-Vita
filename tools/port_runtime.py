@@ -4,6 +4,7 @@
 Pemakaian: python3 port_runtime.py <vendor/senran> <folder_baru> <folder_link>
 Tiap penggantian wajib kena; bila tidak, skrip gagal (referensi berubah).
 """
+import hashlib
 import os, re, shutil, sys
 
 FIBER = {"80445%03X" % o: "80481%03X" % o for o in (0x000, 0x064, 0x098, 0x0B0, 0x0E4, 0x124, 0x128, 0x148, 0x05D)}
@@ -141,6 +142,28 @@ def add_draw_dump(out):
           "    // can happen with asynchronous pipeline compilation\n")
 
 
+def load_shader_cache(out):
+    """Panggil pemuat cache shader; kunci cache = hash sumber penerjemah shader setelah semua patch."""
+    v = os.path.join(out, "THIRD_PARTY", "vita3k")
+    files = []
+    for sub in ("shader", "gxm"):
+        for d, _, names in os.walk(os.path.join(v, sub)):
+            files += [os.path.join(d, n) for n in names]
+    files += [os.path.join(v, "renderer", "src", n) for n in ("shaders.cpp", os.path.join("vulkan", "pipeline_cache.cpp"))]
+    h = hashlib.sha1()
+    for f in sorted(files, key=lambda f: os.path.relpath(f, v)):
+        h.update(os.path.relpath(f, v).encode())
+        with open(f, "rb") as fh:
+            h.update(fh.read())
+    compat = os.path.join(out, "SOURCE", "PLATFORM", "vita3k_compat", "src")
+    shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gundam_shadercache.inc"), compat)
+    cpp = os.path.join(compat, "compat.cpp")
+    exact(cpp, "#include <util/log.h>\n",
+          '#include <util/log.h>\n#define GUNDAM_SHADER_KEY "%s"\n#include "gundam_shadercache.inc"\n' % h.hexdigest())
+    exact(cpp, "g_env->renderer->late_init(cfg, io.title_id, mem);\n",
+          "g_env->renderer->late_init(cfg, io.title_id, mem);\n    gundam_load_shader_cache(*g_env->renderer);\n")
+
+
 def main(ref, out, link):
     for d in ("TOOLS", "SOURCE", "THIRD_PARTY"):
         shutil.copytree(os.path.join(ref, d), os.path.join(out, d))
@@ -220,6 +243,8 @@ def main(ref, out, link):
     with open(os.path.join(tools, "hle_gundam_alloc.inc"), encoding="utf-8") as inc, \
          open(os.path.join(hle, "hle_libc_alloc.c"), "a", encoding="utf-8") as f:
         f.write(inc.read())
+
+    load_shader_cache(out)
 
     # Variabel import yang dipakai HLE referensi tetapi tidak diimpor Gundam: beri alamat cadangan.
     have = set(re.findall(r"#define (VAR_\w+)", open(os.path.join(link, "recomp_vars.h")).read()))

@@ -173,3 +173,8 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - tools/gundam_modeltrace.c: baris [model]/[part]/[mesh] selama satu frame setelah tiap dump [gxm] (--wrap).
 - Profiler: hasil 0xFA01 tidak lagi dianggap kegagalan.
 - Status: ter-push; belum di-build; belum diuji di konsol.
+
+## Cache shader dimuat dari SD (6 Des)
+Referensi menulis `hashs-vk.dat`, `*.spv`, dan pipeline cache tetapi tidak pernah memuatnya (59 dari 59 shader di log terbaru sudah pernah dibuat di sesi lama).
+`tools/gundam_shadercache.inc` memanggil pemuatnya setelah `late_init`. Cache dibuang otomatis bila sumber penerjemah shader berubah.
+Status: lolos cek sintaks di host; belum di-build, belum diuji di konsol. Bukti di log: `[shader] cache SD: dimuat, N entri` pada sesi kedua.
