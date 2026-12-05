@@ -159,3 +159,5 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - [T] Video 5 Des: battle jalan ~30 fps, HUD, stage, dan BAYANGAN mobile suit tampil; badan mobile suit (pemain dan Zaku) tidak. Tetap terjadi dengan parallel/scene_stream/async_pipeline=false. Ditambah pencatat sementara [draw] (tools/gundam_drawdump.inc) untuk mencocokkan draw pass bayangan dan pass utama.
 
 - Opsi parallel dan scene_stream dibuang (selalu mati) atas permintaan pemilik: mengatasi layar berkedip. [B]
+
+- Profiler PC (config profil_pc) dari referensi disesuaikan ke thread Gundam: utama, renderer, MainWorker, AiThread, NU::Draw::RequestManager, CRI Server Manager. [B] belum diuji di konsol.

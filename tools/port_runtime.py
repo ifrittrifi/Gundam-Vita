@@ -84,6 +84,23 @@ def remove_parallel(out):
           '!strncmp(key, "health_regen", 12) ||\n                !strcmp(key, "parallel") || !strcmp(key, "paralel") || !strcmp(key, "scene_stream")) {')
 
 
+def adapt_profiler(out):
+    """Sampler PC (config profil_pc) bawaan referensi hanya mengenal nama thread Senran: pakai thread Gundam."""
+    setup = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    cut(setup, "static int prof_wanted(const char *name) {", "static void prof_sampler(void *arg) {",
+        """static int prof_wanted(const char *name) {
+    static const char *const wanted[] = { "utama", "renderer", "MainWorker", "AiThread", "NU::Draw::RequestManager", "CRI Server Manager" };
+    for (unsigned i = 0; i < sizeof wanted / sizeof *wanted; i++)
+        if (!strcmp(name, wanted[i])) return 1;
+    return 0;
+}
+
+""")
+    exact(setup, "#define PROF_SLOTS 5 ", "#define PROF_SLOTS 6 ")
+    exact(setup, 'if (!strcmp(name, "OS_Thread [GpuFunc]") || !strcmp(name, "CThread") || !strcmp(name, "CRI Server Manager")) {',
+          'if (!strcmp(name, "utama") || !strcmp(name, "MainWorker") || !strcmp(name, "CRI Server Manager")) {')
+
+
 def add_draw_dump(out):
     """Diagnostik sementara: daftar draw beberapa frame battle (lihat gundam_drawdump.inc)."""
     d = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan")
@@ -126,6 +143,7 @@ def main(ref, out, link):
     tools = os.path.dirname(os.path.abspath(__file__))
     remove_cheats(out)
     remove_parallel(out)
+    adapt_profiler(out)
     add_draw_dump(out)
     shutil.copy(os.path.join(tools, "hle_gundam_audiodec.c"), hle)
     # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
