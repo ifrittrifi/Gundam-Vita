@@ -97,8 +97,35 @@ def adapt_profiler(out):
 
 """)
     exact(setup, "#define PROF_SLOTS 5 ", "#define PROF_SLOTS 6 ")
+    exact(setup, "if (R_FAILED(rc)) { prof_failed = (int)rc ? (int)rc : 1; continue; }",
+          "if (R_FAILED(rc)) { if ((u32)rc != 0xE401u) prof_failed = (int)rc; continue; }   /* 0xE401: thread sudah selesai */")
     exact(setup, 'if (!strcmp(name, "OS_Thread [GpuFunc]") || !strcmp(name, "CThread") || !strcmp(name, "CRI Server Manager")) {',
           'if (!strcmp(name, "utama") || !strcmp(name, "MainWorker") || !strcmp(name, "CRI Server Manager")) {')
+
+
+def fix_logging(out):
+    """debug.log: satu kunci untuk semua penulis, dan LOG_*_ONCE benar-benar sekali."""
+    tools = os.path.dirname(os.path.abspath(__file__))
+    shutil.copy(os.path.join(tools, "gundam_loglock.c"), os.path.join(out, "SOURCE", "PLATFORM", "switch"))
+    exact(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"), "-Wl,-z,notext ", "-Wl,-z,notext -Wl,--wrap=_write_r ")
+    exact(os.path.join(out, "THIRD_PARTY", "shim", "util", "log.h"), "#define LOG_INFO_ONCE(...) LOG_INFO(__VA_ARGS__)",
+          "#define LOG_INFO_ONCE(...) do { static bool senran_once_; if (!senran_once_) { senran_once_ = true; LOG_INFO(__VA_ARGS__); } } while (0)")
+
+
+def add_gxm_trace(out):
+    """Diagnostik sementara: asal panggilan draw (lihat gundam_gxmtrace.c)."""
+    tools = os.path.dirname(os.path.abspath(__file__))
+    shutil.copy(os.path.join(tools, "gundam_gxmtrace.c"), os.path.join(out, "TOOLS", "recomp", "hle"))
+    gxm = os.path.join(out, "THIRD_PARTY", "vita3k", "modules", "SceGxm", "SceGxm.cpp")
+    exact(gxm, "static int gxmDrawElementGeneral(",
+          "#if defined(SENRAN_PORT) && defined(__SWITCH__)\n"
+          "extern \"C\" void gundam_gxm_trace(unsigned, uint32_t);\n"
+          "#endif\nstatic int gxmDrawElementGeneral(")
+    exact(gxm, "    const void *indices_ptr = indexData.get(emuenv.mem);\n\n    gxmSetUniformBuffers(",
+          "    const void *indices_ptr = indexData.get(emuenv.mem);\n"
+          "#if defined(SENRAN_PORT) && defined(__SWITCH__)\n"
+          "    gundam_gxm_trace(indexCount, indexData.address());\n"
+          "#endif\n\n    gxmSetUniformBuffers(")
 
 
 def add_draw_dump(out):
@@ -145,6 +172,8 @@ def main(ref, out, link):
     remove_parallel(out)
     adapt_profiler(out)
     add_draw_dump(out)
+    add_gxm_trace(out)
+    fix_logging(out)
     shutil.copy(os.path.join(tools, "hle_gundam_audiodec.c"), hle)
     # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
     shutil.copy(os.path.join(tools, "switch_crash.c"), sw)

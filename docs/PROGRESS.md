@@ -161,3 +161,6 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 - Opsi parallel dan scene_stream dibuang (selalu mati) atas permintaan pemilik: mengatasi layar berkedip. [B]
 
 - Profiler PC (config profil_pc) dari referensi disesuaikan ke thread Gundam: utama, renderer, MainWorker, AiThread, NU::Draw::RequestManager, CRI Server Manager. [B] belum diuji di konsol.
+
+- [T] debug.log 5 Des 09:40: badan mobile suit (vs 36d74155, fs cf7b917d) dikirim di frame awal (sebagian dilewati karena pipeline belum jadi), tidak ada di dua cuplikan berikutnya; pass bayangan tetap ada. Penyebab belum diketahui. Cuplikan sebagian rusak karena penulisan log saling timpa.
+- [B] Kunci penulisan debug.log (--wrap=_write_r), LOG_INFO_ONCE benar-benar sekali, profiler mengabaikan thread yang sudah selesai (galat 0xe401), pencatat asal draw [gxm].
