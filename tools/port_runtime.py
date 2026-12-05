@@ -75,6 +75,15 @@ def remove_cheats(out):
     cut(screen, "    {   // cheat_dump (bawaan false)", "#endif")
 
 
+def remove_parallel(out):
+    """Buang opsi parallel (permintaan pemilik: layar berkedip bila hidup). Kunci yang tidak ada dibaca 0, jadi
+    tumpang tindih game-renderer selalu mati; scene_stream bergantung padanya sehingga ikut dibuang."""
+    setup = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    cut(setup, '    { "parallel", 1, PERFORMANCE,', '    { "async_pipeline",')
+    exact(setup, '!strncmp(key, "health_regen", 12)) {',
+          '!strncmp(key, "health_regen", 12) ||\n                !strcmp(key, "parallel") || !strcmp(key, "paralel") || !strcmp(key, "scene_stream")) {')
+
+
 def add_draw_dump(out):
     """Diagnostik sementara: daftar draw beberapa frame battle (lihat gundam_drawdump.inc)."""
     d = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan")
@@ -116,6 +125,7 @@ def main(ref, out, link):
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.jpg"), sw)  # ikon NRO 256x256
     tools = os.path.dirname(os.path.abspath(__file__))
     remove_cheats(out)
+    remove_parallel(out)
     add_draw_dump(out)
     shutil.copy(os.path.join(tools, "hle_gundam_audiodec.c"), hle)
     # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
