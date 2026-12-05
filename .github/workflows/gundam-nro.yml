@@ -1,10 +1,7 @@
 # NRO game penuh. Butuh folder dump/ (ELF terdekripsi) di repo ini; repo WAJIB privat.
 name: gundam-nro
 on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['dump/**', 'tools/**', 'vendor/**', '.github/workflows/gundam-nro.yml']
+  workflow_dispatch:   # hanya dijalankan manual oleh pemilik repo
 permissions:
   contents: read
 jobs:

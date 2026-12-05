@@ -1,9 +1,6 @@
 name: renderer-check
 on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['platform/**', 'tools/fetch_reference.sh', '.github/workflows/renderer-check.yml']
+  workflow_dispatch:   # hanya dijalankan manual oleh pemilik repo
 permissions:
   contents: read
 jobs:
