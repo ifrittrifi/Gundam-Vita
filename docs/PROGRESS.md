@@ -164,3 +164,12 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 
 - [T] debug.log 5 Des 09:40: badan mobile suit (vs 36d74155, fs cf7b917d) dikirim di frame awal (sebagian dilewati karena pipeline belum jadi), tidak ada di dua cuplikan berikutnya; pass bayangan tetap ada. Penyebab belum diketahui. Cuplikan sebagian rusak karena penulisan log saling timpa.
 - [B] Kunci penulisan debug.log (--wrap=_write_r), LOG_INFO_ONCE benar-benar sekali, profiler mengabaikan thread yang sudah selesai (galat 0xe401), pencatat asal draw [gxm].
+
+## Diagnostik penyusun gambar model + profiler 0xFA01
+- [T] Log e1e7b3d4: pada dump 2 dan 3 draw bayangan karakter ada, tetapi tidak ada satu pun draw pass utama dengan
+  alamat indeks yang sama. Game sendiri tidak mengirimnya (di dump 1 masih dikirim).
+- [D] Dugaan: syarat tampil di sisi game salah hasilnya. Terjemahan float/NEON diperiksa dengan membaca kode,
+  tidak ditemukan kesalahan yang jelas (belum diuji diferensial).
+- tools/gundam_modeltrace.c: baris [model]/[part]/[mesh] selama satu frame setelah tiap dump [gxm] (--wrap).
+- Profiler: hasil 0xFA01 tidak lagi dianggap kegagalan.
+- Status: ter-push; belum di-build; belum diuji di konsol.

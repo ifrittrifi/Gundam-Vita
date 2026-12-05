@@ -1,0 +1,74 @@
+/* Diagnostik sementara "badan mobile suit tidak kelihatan": game berhenti mengirim draw pass utama karakter.
+   Fungsi penyusun draw model di eboot dibungkus (--wrap di tools/ci/recompile.sh); tiap panggilan dicatat selama
+   satu frame setelah setiap dump [gxm]. Hanya membaca memori guest. Hapus setelah selesai. */
+#include <stdio.h>
+#include "recomp_rt.h"
+
+#ifdef __SWITCH__
+extern volatile unsigned gundam_flips;
+#else
+static volatile unsigned gundam_flips;
+#endif
+extern volatile unsigned gundam_dump_flip, gundam_dump_id;   /* diisi gundam_gxmtrace.c */
+uint32_t hle_current_thread_uid(void);
+
+static int recording(unsigned *n) {
+    static unsigned dump, count;
+    if (!gundam_dump_id || gundam_flips != gundam_dump_flip + 1) return 0;
+    if (dump != gundam_dump_id) { dump = gundam_dump_id; count = 0; }
+    const unsigned i = __atomic_fetch_add(&count, 1, __ATOMIC_RELAXED);
+    if (i >= 700) return 0;
+    *n = i;
+    return 1;
+}
+
+/* metode gambar model: r0 = objek model; jumlah bagian ada di +0xA */
+static void model(CPU *c, uint32_t fn) {
+    unsigned n;
+    if (!recording(&n)) return;
+    const uint32_t m = c->r[0];
+    char line[320];
+    int len = snprintf(line, sizeof line, "[model] %u.%u fn=%08x this=%08x r1=%08x r2=%08x r3=%08x a4=%08x parts=%u "
+        "w0=%08x w4=%08x t=%x lr=%08x st", gundam_dump_id, n, fn, m, c->r[1], c->r[2], c->r[3], LD32(c->r[13]),
+        m ? (unsigned)LD16(m + 0xA) : 0u, m ? LD32(m) : 0u, m ? LD32(m + 4) : 0u, hle_current_thread_uid(), c->r[14]);
+    int found = 0;
+    for (uint32_t off = 0; off < 0x600 && found < 8 && len < (int)sizeof line - 12; off += 4) {
+        const uint32_t v = LD32(c->r[13] + off);
+        if ((v & 1) && v > 0x81000000u && v < 0x81460000u) { len += snprintf(line + len, sizeof line - len, " %08x", v); found++; }
+    }
+    fprintf(stderr, "%s\n", line);
+}
+
+/* satu bagian model: bit 0 pada +0x26 membuat bagian dilewati */
+static void part(CPU *c, uint32_t fn) {
+    unsigned n;
+    const uint32_t p = c->r[0];
+    if (!p || !recording(&n)) return;
+    fprintf(stderr, "[part] %u.%u fn=%08x part=%08x f26=%04x h28=%04x h2a=%04x r1=%08x r2=%08x r3=%08x a4=%08x lr=%08x\n",
+        gundam_dump_id, n, fn, p, (unsigned)LD16(p + 0x26), (unsigned)LD16(p + 0x28), (unsigned)LD16(p + 0x2A),
+        c->r[1], c->r[2], c->r[3], LD32(c->r[13]), c->r[14]);
+}
+
+/* pembuat perintah gambar: mesh = [r0+0x10+r3*4]; bit 0x10 pada mesh+8 membuatnya dilewati */
+static void mesh(CPU *c, uint32_t fn) {
+    unsigned n;
+    const uint32_t h = c->r[0];
+    if (!h || !recording(&n)) return;
+    uint32_t m = LD32(h + 0x10 + c->r[3] * 4);
+    if (!m) m = LD32(h + 0x10 + (LD16(h + 0x22) & 3u) * 4);
+    fprintf(stderr, "[mesh] %u.%u fn=%08x obj=%08x idx=%u mesh=%08x f8=%04x r1=%08x r2=%08x lr=%08x\n",
+        gundam_dump_id, n, fn, h, c->r[3], m, m ? (unsigned)LD16(m + 8) : 0u, c->r[1], c->r[2], c->r[14]);
+}
+
+#define WRAP(kind, a) void f_##a##_real(CPU *c); void f_##a(CPU *c) { kind(c, 0x##a##u); f_##a##_real(c); }
+WRAP(model, 81072050)
+WRAP(model, 8107215E)
+WRAP(model, 81072474)
+WRAP(model, 81072590)
+WRAP(model, 81072974)
+WRAP(part, 8107182C)
+WRAP(part, 810719F6)
+WRAP(part, 81071C10)
+WRAP(mesh, 81072B8C)
+WRAP(mesh, 81072CA8)
+WRAP(mesh, 81072E8A)

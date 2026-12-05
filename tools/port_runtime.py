@@ -98,7 +98,7 @@ def adapt_profiler(out):
 """)
     exact(setup, "#define PROF_SLOTS 5 ", "#define PROF_SLOTS 6 ")
     exact(setup, "if (R_FAILED(rc)) { prof_failed = (int)rc ? (int)rc : 1; continue; }",
-          "if (R_FAILED(rc)) { if ((u32)rc != 0xE401u) prof_failed = (int)rc; continue; }   /* 0xE401: thread sudah selesai */")
+          "if (R_FAILED(rc)) { if ((u32)rc != 0xE401u && (u32)rc != 0xFA01u) prof_failed = (int)rc; continue; }   /* 0xE401/0xFA01: thread selesai / sedang tidak bisa dibaca */")
     exact(setup, 'if (!strcmp(name, "OS_Thread [GpuFunc]") || !strcmp(name, "CThread") || !strcmp(name, "CRI Server Manager")) {',
           'if (!strcmp(name, "utama") || !strcmp(name, "MainWorker") || !strcmp(name, "CRI Server Manager")) {')
 
@@ -115,7 +115,8 @@ def fix_logging(out):
 def add_gxm_trace(out):
     """Diagnostik sementara: asal panggilan draw (lihat gundam_gxmtrace.c)."""
     tools = os.path.dirname(os.path.abspath(__file__))
-    shutil.copy(os.path.join(tools, "gundam_gxmtrace.c"), os.path.join(out, "TOOLS", "recomp", "hle"))
+    for name in ("gundam_gxmtrace.c", "gundam_modeltrace.c"):
+        shutil.copy(os.path.join(tools, name), os.path.join(out, "TOOLS", "recomp", "hle"))
     gxm = os.path.join(out, "THIRD_PARTY", "vita3k", "modules", "SceGxm", "SceGxm.cpp")
     exact(gxm, "static int gxmDrawElementGeneral(",
           "#if defined(SENRAN_PORT) && defined(__SWITCH__)\n"
