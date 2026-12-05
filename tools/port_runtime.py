@@ -30,6 +30,51 @@ def exact(path, old, new):
     open(path, "w", encoding="utf-8").write(s.replace(old, new))
 
 
+def cut(path, begin, end, new=""):
+    """Ganti teks dari penanda `begin` (ikut) sampai penanda `end` (tidak ikut)."""
+    s = open(path, encoding="utf-8").read()
+    if s.count(begin) != 1 or s.find(end, s.find(begin) + len(begin)) < 0:
+        raise SystemExit("penanda potongan tidak cocok di " + path + ": " + begin)
+    a = s.index(begin)
+    b = s.index(end, a + len(begin))
+    open(path, "w", encoding="utf-8").write(s[:a] + new + s[b:])
+
+
+def remove_cheats(out):
+    """Buang seluruh menu cheat milik Senran (alamat dan format save-nya tidak berlaku untuk Gundam)."""
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch")
+    for path in (os.path.join(out, "TOOLS", "recomp", "hle", "hle_cheat_ninpou.c"),
+                 os.path.join(sw, "switch_cheat.c"), os.path.join(sw, "switch_cheat_profile.h")):
+        os.remove(path)
+    setup = os.path.join(sw, "switch_setup.c")
+    exact(setup, "enum { DISPLAY, PERFORMANCE, CHEAT, DIAGNOSTICS,", "enum { DISPLAY, PERFORMANCE, DIAGNOSTICS,")
+    exact(setup, '"PERFORMANCE", "CHEAT", ', '"PERFORMANCE", ')
+    cut(setup, '    { "max_zeni", 0, CHEAT,', '    { "profil_pc",')
+    cut(setup, "static float health_regen = 0.0f;", "static float resolution = ")
+    cut(setup, "float switch_config_health_regen(void)", "\n/* -1 = tidak dikenali */")
+    cut(setup, "        if (group == CHEAT) {", "        if (group == DISPLAY) {")
+    exact(setup, "int seen_resolution = 0, seen_regen = 0, seen_interval = 0, old_format = 0;",
+          "int seen_resolution = 0, old_format = 0;")
+    # config.ini lama yang masih memuat bagian cheat ditulis ulang tanpa bagian itu
+    cut(setup, "            /* nama lama: nilainya dipakai,", '            if (!strcmp(key, "resolution")) {',
+        """            if (!strcmp(key, "max_zeni") || !strcmp(key, "unlock_everything") || !strcmp(key, "unlimited_ultimate") ||
+                !strcmp(key, "cheat_dump") || !strncmp(key, "health_regen", 12)) { old_format = 1; continue; }
+""")
+    cut(setup, '            if (!strcmp(key, "health_regen_interval")) {', "            for (unsigned i = 0; i < CONFIG_COUNT; i++) {\n                if")
+    exact(setup, "int incomplete = !seen_resolution || !seen_regen || !seen_interval;", "int incomplete = !seen_resolution;")
+    cut(setup, '    fprintf(stderr, "[config] health_regen=%g', "}\n")
+    cut(setup, "    {\n        void switch_cheat_save(", "    u64 total = 0, used = 0;")
+    cut(os.path.join(sw, "switch_input.c"), "/* L3 + R3 (kedua stik ditekan) = dump", "int switch_cheat_combo(void)")
+    s = open(os.path.join(sw, "switch_input.c"), encoding="utf-8").read()
+    s, n = re.subn(r"int switch_cheat_combo\(void\) \{[^\n]*\}\n", "", s)
+    if n != 1:
+        raise SystemExit("switch_cheat_combo tidak ditemukan")
+    open(os.path.join(sw, "switch_input.c"), "w", encoding="utf-8").write(s)
+    screen = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "screen_renderer.cpp")
+    cut(screen, 'extern "C" int switch_config(const char *key);', "#endif")
+    cut(screen, "    {   // cheat_dump (bawaan false)", "#endif")
+
+
 def main(ref, out, link):
     for d in ("TOOLS", "SOURCE", "THIRD_PARTY"):
         shutil.copytree(os.path.join(ref, d), os.path.join(out, d))
@@ -46,9 +91,7 @@ def main(ref, out, link):
           {r"ST32\(VAR_SceLibKernel_93B8AA67, 0x5EC0A11Eu\);":
            "ST32(VAR_SceLibKernel_93B8AA67, 0x5EC0A11Eu);\n    ST32(VAR_SceLibc_3CE6109D, LD32(0x80364158u));"})
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch")
-    for name in ("switch_setup.c", "switch_cheat.c"):
-        patch(os.path.join(sw, name), {"Senran-Switch": "Gundam-Switch", "PCSE00787": "PCSE00915"}
-              if name == "switch_setup.c" else {"Senran-Switch": "Gundam-Switch"})
+    patch(os.path.join(sw, "switch_setup.c"), {"Senran-Switch": "Gundam-Switch", "PCSE00787": "PCSE00915"})
     compat = os.path.join(out, "SOURCE", "PLATFORM", "vita3k_compat")
     patch(os.path.join(compat, "src", "compat.cpp"), {"PCSE00787": "PCSE00915", "Senran-Switch": "Gundam-Switch"})
     patch(os.path.join(compat, "include", "io", "state.h"), {"PCSE00787": "PCSE00915"})
@@ -60,8 +103,7 @@ def main(ref, out, link):
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hle_gundam.c"), hle)
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.jpg"), sw)  # ikon NRO 256x256
     tools = os.path.dirname(os.path.abspath(__file__))
-    os.remove(os.path.join(hle, "hle_cheat_ninpou.c"))   # cheat khusus Senran
-    shutil.copy(os.path.join(tools, "hle_gundam_stubs.c"), hle)
+    remove_cheats(out)
     shutil.copy(os.path.join(tools, "hle_gundam_audiodec.c"), hle)
     # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
     shutil.copy(os.path.join(tools, "switch_crash.c"), sw)

@@ -152,3 +152,6 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 
 - Referensi berganti nama menjadi `Senran-Switch` (privat); CI tidak bisa mengambilnya, jadi `TOOLS`, `SOURCE`, `THIRD_PARTY` disalin ke `vendor/senran` (tanpa `dump/` dan ikon game itu).
 - Pengecekan wajib-privat di `gundam-nro.yml` dipasang lagi. Penyesuaian runtime kena semua dan boot host sampai `PrxManager::Initialize`; NRO belum di-build saat catatan ini ditulis.
+
+- Menu cheat bawaan Senran (max_zeni, unlock_everything, unlimited_ultimate, health_regen, cheat_dump) dibuang lewat port_runtime.py; config.ini lama ditulis ulang tanpa bagian cheat. [B] diuji di host untuk config saja, belum di konsol.
+- Terbuka: karakter tidak kelihatan di battle; penyebab belum diketahui.
