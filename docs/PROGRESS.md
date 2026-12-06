@@ -184,3 +184,10 @@ Dump draw ([draw], [gxm], [model]/[part]/[mesh]) kini dipicu tombol L3+R3 (maks 
 Tiap tekan menulis `[rekam] permintaan N` di debug.log; frame battle berikutnya dengan >120 draw dicatat sebagai dump N.
 Pemakaian: tekan saat badan TERLIHAT (dump 1), lalu saat HILANG (dump 2). Pembanding: tutorial bandingkan_draw.py.
 Status: lolos cek sintaks gxmtrace dan penerapan patch; belum di-build. Sementara, hapus setelah bug selesai.
+
+## Temuan log 35578f1a dan pelacak model (6 Des)
+Sesi 1 (cache kosong). Dump 1 = badan hilang, dump 2 = badan terlihat (dikonfirmasi pengguna).
+Pass utama 1080x612: draw badan (fs cf7b917ddacc5592, vs 36d74155833c5242) 0 saat hilang, 34 saat terlihat; bayangan 1536x1536 selalu ada (62 / 35). Tanpa draw `pipa=0`. Pemanggil guest sama (lr=81073c1f).
+=> game tidak mengirim draw pass utama badan; bukan bug renderer/pipeline.
+`gundam_modeltrace.c` kini merekam 3 flip sejak tekanan L3+R3 (sebelumnya satu frame yang meleset, hanya 1 panggilan terekam).
+Status: lolos cek sintaks; belum di-build.

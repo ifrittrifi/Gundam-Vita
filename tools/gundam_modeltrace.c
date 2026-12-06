@@ -1,6 +1,6 @@
 /* Diagnostik sementara "badan mobile suit tidak kelihatan": game berhenti mengirim draw pass utama karakter.
    Fungsi penyusun draw model di eboot dibungkus (--wrap di tools/ci/recompile.sh); tiap panggilan dicatat selama
-   satu frame setelah setiap dump [gxm]. Hanya membaca memori guest. Hapus setelah selesai. */
+   3 flip sesudah tiap tekanan L3+R3. Hanya membaca memori guest. Hapus setelah selesai. */
 #include <stdio.h>
 #include "recomp_rt.h"
 
@@ -9,15 +9,24 @@ extern volatile unsigned gundam_flips;
 #else
 static volatile unsigned gundam_flips;
 #endif
-extern volatile unsigned gundam_dump_flip, gundam_dump_id;   /* diisi gundam_gxmtrace.c */
+#ifdef __SWITCH__
+extern volatile unsigned gundam_dump_requests;   /* naik tiap L3+R3 (switch_input.c) */
+#else
+static volatile unsigned gundam_dump_requests;
+#endif
 uint32_t hle_current_thread_uid(void);
 
+/* Merekam semua panggilan selama 3 flip sejak panggilan pertama sesudah tiap tekanan L3+R3 (nomor = urutan tekanan,
+   sama dengan nomor dump [draw]/[gxm]). Produsen draw jalan beberapa frame lebih awal dari dump, jadi satu frame
+   tepat tidak cukup. */
+static unsigned gundam_dump_id;
 static int recording(unsigned *n) {
-    static unsigned dump, count;
-    if (!gundam_dump_id || gundam_flips != gundam_dump_flip + 1) return 0;
-    if (dump != gundam_dump_id) { dump = gundam_dump_id; count = 0; }
+    static unsigned served, start, count;
+    const unsigned req = gundam_dump_requests, flips = gundam_flips;
+    if (req != served) { served = req; start = flips; count = 0; gundam_dump_id = req; }
+    if (!served || flips - start > 2) return 0;
     const unsigned i = __atomic_fetch_add(&count, 1, __ATOMIC_RELAXED);
-    if (i >= 700) return 0;
+    if (i >= 900) return 0;
     *n = i;
     return 1;
 }
