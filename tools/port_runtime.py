@@ -146,12 +146,15 @@ def add_dump_trigger(out):
     """Pemicu perekaman manual: tiap L3+R3 ditekan menaikkan gundam_dump_requests (lihat gundam_drawdump.inc)."""
     inp = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_input.c")
     exact(inp, "void switch_input_poll(void) {\n",
-          "volatile unsigned gundam_dump_requests;\n\nvoid switch_input_poll(void) {\n")
+          "volatile unsigned gundam_dump_requests;\nextern volatile unsigned gundam_last_frame_draws;\n\nvoid switch_input_poll(void) {\n")
     exact(inp, "    hle_input_state.buttons = b;\n",
           "    hle_input_state.buttons = b;\n"
-          "    { static int held; const int now = (b & 0x0006) == 0x0006;\n"
-          "      if (now && !held && gundam_dump_requests < 6) { gundam_dump_requests++;\n"
-          "          fprintf(stderr, \"[rekam] permintaan %u: frame berikutnya dicatat\\n\", gundam_dump_requests); }\n"
+          "    { static int held; static unsigned long long last; const int now = (b & 0x0006) == 0x0006;\n"
+          "      const unsigned long long t = armGetSystemTick() / 19200000ull;   /* detik */\n"
+          "      /* otomatis tiap 12 detik saat battle (>120 draw per frame): keadaan badan terekam tanpa menekan tombol */\n"
+          "      const int autorec = gundam_last_frame_draws > 120 && t - last >= 12;\n"
+          "      if ((now && !held) || autorec) { if (gundam_dump_requests < 12) { gundam_dump_requests++; last = t;\n"
+          "          fprintf(stderr, \"[rekam] permintaan %u (%s): frame berikutnya dicatat\\n\", gundam_dump_requests, autorec ? \"otomatis\" : \"tombol\"); } }\n"
           "      held = now; }\n")
     exact(inp, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
 

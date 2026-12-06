@@ -8,7 +8,7 @@ extern volatile unsigned gundam_flips;
 #else
 static volatile unsigned gundam_flips;
 #endif
-volatile unsigned gundam_dump_flip, gundam_dump_id;
+volatile unsigned gundam_dump_flip, gundam_dump_id, gundam_last_frame_draws;   /* terakhir: dibaca switch_input.c */
 #ifdef __SWITCH__
 extern volatile unsigned gundam_dump_requests;   /* naik tiap L3+R3 ditekan (switch_input.c) */
 #else
@@ -23,9 +23,10 @@ void gundam_gxm_trace(unsigned count, uint32_t idx) {
     const unsigned flips = gundam_flips;
     if (flips != frame) {
         const unsigned previous = draws_now;
+        gundam_last_frame_draws = previous;
         frame = flips;
         draws_now = 0;
-        active = previous > 120 && dumps < 6 && dumps < gundam_dump_requests;   /* manual: L3+R3 */
+        active = previous > 120 && dumps < 12 && dumps < gundam_dump_requests;   /* manual: L3+R3 */
         if (active) { dumps++; n = 0; gundam_dump_flip = flips; gundam_dump_id = dumps; }
     }
     draws_now++;

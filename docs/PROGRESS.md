@@ -197,3 +197,7 @@ Dump 1 = hilang (0 draw badan), dump 2 = terlihat (36). Pelacak model: model id 
 Ditambah wrapper 81057898 (`[cari] n.i tabel id hasil`) untuk memeriksa apakah pencarian gagal saat hilang.
 Cache shader dipindah ke sdmc:/switch/Gundam-Switch/shaders/PCSE00915/eboot.bin (env SENRAN_SHADERS); folder cache/shaders lama boleh dihapus.
 Status: lolos cek sintaks; belum di-build.
+
+## Perekaman otomatis (6 Des)
+Pengguna sulit menekan tombol pada keadaan "satu bagian hilang". Rekaman kini juga otomatis tiap 12 detik selama battle (>120 draw/frame), maks 12 per sesi; L3+R3 tetap bisa. Baris `[rekam] permintaan N (otomatis|tombol)`. Keadaan tiap rekaman ditentukan dari jumlah draw badan (fs cf7b917ddacc5592) dan model/part yang dipanggil, tanpa label dari pengguna.
+Status: lolos cek sintaks gxmtrace/modeltrace dan penerapan patch; belum di-build.

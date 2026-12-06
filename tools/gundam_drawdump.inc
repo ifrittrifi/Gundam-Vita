@@ -1,6 +1,6 @@
 /* Diagnostik sementara "badan mobile suit tidak kelihatan": catat SEMUA draw dari beberapa frame battle ke debug.log.
    Bayangannya tampil, jadi draw yang sama (alamat indeks sama) harus bisa dicocokkan antara pass bayangan
-   (1536x1536) dan pass utama. Dipicu manual: tekan L3+R3 (maksimal 6 kali per sesi); frame sesudah tekanan yang dicatat. Hapus setelah selesai. */
+   (1536x1536) dan pass utama. Dipicu manual: tekan L3+R3 (maksimal 12 kali per sesi); frame sesudah tekanan yang dicatat. Hapus setelah selesai. */
 #include <cstdio>
 #ifdef __SWITCH__
 extern "C" volatile unsigned gundam_flips;   // switch_hang.inc: naik tiap sceDisplaySetFrameBuf
@@ -20,7 +20,7 @@ static void gundam_draw_dump(VKContext &context, int type, uint32_t indices, siz
         if (active) std::fprintf(stderr, "[draw] selesai dump %u: %u draw\n", dumps, n);
         frame = flips;
         draws_now = 0;
-        active = previous > 120 && dumps < 6 && dumps < gundam_dump_requests;   // manual: L3+R3
+        active = previous > 120 && dumps < 12 && dumps < gundam_dump_requests;   // manual: L3+R3
         if (active) {
             dumps++;
             n = 0;
