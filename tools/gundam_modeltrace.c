@@ -69,6 +69,21 @@ static void mesh(CPU *c, uint32_t fn) {
         gundam_dump_id, n, fn, h, c->r[3], m, m ? (unsigned)LD16(m + 8) : 0u, c->r[1], c->r[2], c->r[14]);
 }
 
+/* pencarian objek penggambar model berdasarkan id (810572D0 memanggilnya; hasil 0 = model dilewati diam-diam) */
+static unsigned lookup_count;
+void f_81057898_real(CPU *c);
+void f_81057898(CPU *c) {
+    uint32_t id = c->r[1], tbl = c->r[0], lr = c->r[14];
+    f_81057898_real(c);
+    unsigned n, rec = 0;
+    { unsigned dummy; rec = recording(&dummy); n = dummy; (void)n; }
+    if (!rec) return;
+    const unsigned i = __atomic_fetch_add(&lookup_count, 1, __ATOMIC_RELAXED);
+    if (i >= 1500) return;
+    fprintf(stderr, "[cari] %u.%u tabel=%08x id=%08x hasil=%08x lr=%08x t=%x\n", gundam_dump_id, i, tbl, id, c->r[0], lr,
+        hle_current_thread_uid());
+}
+
 #define WRAP(kind, a) void f_##a##_real(CPU *c); void f_##a(CPU *c) { kind(c, 0x##a##u); f_##a##_real(c); }
 WRAP(model, 81072050)
 WRAP(model, 8107215E)

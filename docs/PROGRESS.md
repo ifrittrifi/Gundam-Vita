@@ -191,3 +191,9 @@ Pass utama 1080x612: draw badan (fs cf7b917ddacc5592, vs 36d74155833c5242) 0 saa
 => game tidak mengirim draw pass utama badan; bukan bug renderer/pipeline.
 `gundam_modeltrace.c` kini merekam 3 flip sejak tekanan L3+R3 (sebelumnya satu frame yang meleset, hanya 1 panggilan terekam).
 Status: lolos cek sintaks; belum di-build.
+
+## Log 118c5913 (6 Des)
+Dump 1 = hilang (0 draw badan), dump 2 = terlihat (36). Pelacak model: model id 00024713 (parts=25, suit pemain) dipanggil hanya saat terlihat; model lain (00071df3, dst.) tetap dipanggil. Pemanggil: 810572D0 mencari objek penggambar lewat 81057898 (tabel id); hasil 0 -> model dilewati diam-diam.
+Ditambah wrapper 81057898 (`[cari] n.i tabel id hasil`) untuk memeriksa apakah pencarian gagal saat hilang.
+Cache shader dipindah ke sdmc:/switch/Gundam-Switch/shaders/PCSE00915/eboot.bin (env SENRAN_SHADERS); folder cache/shaders lama boleh dihapus.
+Status: lolos cek sintaks; belum di-build.

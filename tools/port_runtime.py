@@ -156,6 +156,17 @@ def add_dump_trigger(out):
     exact(inp, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
 
 
+def move_shaders(out):
+    """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    exact(sw, '    setenv("SENRAN_CACHE", BASE "/cache", 1);\n',
+          '    setenv("SENRAN_CACHE", BASE "/cache", 1);\n    mkdir(BASE "/shaders", 0777); setenv("SENRAN_SHADERS", BASE "/shaders", 1);\n')
+    cpp = os.path.join(out, "SOURCE", "PLATFORM", "vita3k_compat", "src", "compat.cpp")
+    exact(cpp, '    g_env->renderer->set_app("PCSE00915", "eboot.bin");   // folder cache/log shader\n',
+          '    g_env->renderer->set_app("PCSE00915", "eboot.bin");   // folder cache/log shader\n'
+          '    if (const char *sh = std::getenv("SENRAN_SHADERS")) g_env->renderer->shaders_path = fs::path(sh) / "PCSE00915" / "eboot.bin";\n')
+
+
 def load_shader_cache(out):
     """Panggil pemuat cache shader; kunci cache = hash sumber penerjemah shader setelah semua patch."""
     v = os.path.join(out, "THIRD_PARTY", "vita3k")
@@ -259,6 +270,7 @@ def main(ref, out, link):
          open(os.path.join(hle, "hle_libc_alloc.c"), "a", encoding="utf-8") as f:
         f.write(inc.read())
 
+    move_shaders(out)
     load_shader_cache(out)
 
     # Variabel import yang dipakai HLE referensi tetapi tidak diimpor Gundam: beri alamat cadangan.
