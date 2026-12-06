@@ -2,6 +2,7 @@
    Bayangannya tampil, jadi draw yang sama (alamat indeks sama) harus bisa dicocokkan antara pass bayangan
    (1536x1536) dan pass utama. Dipicu manual: tekan L3+R3 (maksimal 12 kali per sesi); frame sesudah tekanan yang dicatat. Hapus setelah selesai. */
 #include <cstdio>
+#include <cstring>
 #ifdef __SWITCH__
 extern "C" volatile unsigned gundam_flips;   // switch_hang.inc: naik tiap sceDisplaySetFrameBuf
 extern "C" volatile unsigned gundam_dump_requests;   // switch_input.c: naik tiap L3+R3 ditekan
@@ -11,12 +12,36 @@ static volatile unsigned gundam_dump_requests;
 #endif
 
 namespace renderer::vulkan {
+/* Pemicu otomatis: jumlah draw badan (fs cf7b917ddacc5592) per frame dihitung terus; tiap kali jumlahnya berubah ke nilai
+   yang belum pernah direkam, satu rekaman penuh diminta (gundam_dump_requests). Keadaan hilang/sebagian/penuh tertangkap
+   tanpa menekan tombol. Tiap perubahan dicatat satu baris [badan] (maks 300). */
+static bool gundam_is_body_fs(const VKFragmentProgram *f) {
+    static const uint8_t k[8] = { 0xcf, 0x7b, 0x91, 0x7d, 0xda, 0xcc, 0x55, 0x92 };
+    return std::memcmp(f->hash.data(), k, 8) == 0;
+}
 static void gundam_draw_dump(VKContext &context, int type, uint32_t indices, size_t count, int base_vertex, const MemState &mem) {
     static unsigned frame, draws_now, dumps, n;
     static bool active;
+    static unsigned body_now, body_last = ~0u, seen[16], nseen, logged;
     const unsigned flips = gundam_flips;
     if (flips != frame) {
         const unsigned previous = draws_now;
+        if (previous > 120) {
+            if (body_now != body_last) {
+                if (logged < 300) { logged++; std::fprintf(stderr, "[badan] flip %u: draw badan %u (sebelumnya %d)\n", flips, body_now, (int)body_last); }
+                bool known = false;
+                for (unsigned i = 0; i < nseen; i++) known |= seen[i] == body_now;
+                if (!known && nseen < 16) {
+                    seen[nseen++] = body_now;
+                    if (gundam_dump_requests < 12) {
+                        gundam_dump_requests = gundam_dump_requests + 1;
+                        std::fprintf(stderr, "[rekam] permintaan %u (otomatis, keadaan baru: draw badan %u)\n", gundam_dump_requests, body_now);
+                    }
+                }
+                body_last = body_now;
+            }
+        }
+        body_now = 0;
         if (active) std::fprintf(stderr, "[draw] selesai dump %u: %u draw\n", dumps, n);
         frame = flips;
         draws_now = 0;
@@ -29,6 +54,7 @@ static void gundam_draw_dump(VKContext &context, int type, uint32_t indices, siz
         }
     }
     draws_now++;
+    if (gundam_is_body_fs(static_cast<const VKFragmentProgram *>(context.record.fragment_program.get(mem)->renderer_data.get()))) body_now++;
     if (!active || n >= 800) return;
 
     const GxmRecordState &r = context.record;

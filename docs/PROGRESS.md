@@ -201,3 +201,7 @@ Status: lolos cek sintaks; belum di-build.
 ## Perekaman otomatis (6 Des)
 Pengguna sulit menekan tombol pada keadaan "satu bagian hilang". Rekaman kini juga otomatis tiap 12 detik selama battle (>120 draw/frame), maks 12 per sesi; L3+R3 tetap bisa. Baris `[rekam] permintaan N (otomatis|tombol)`. Keadaan tiap rekaman ditentukan dari jumlah draw badan (fs cf7b917ddacc5592) dan model/part yang dipanggil, tanpa label dari pengguna.
 Status: lolos cek sintaks gxmtrace/modeltrace dan penerapan patch; belum di-build.
+
+## Rekam otomatis berdasarkan perubahan keadaan (6 Des)
+Pemicu waktu 12 detik diganti: renderer menghitung draw badan (fs cf7b917ddacc5592) per frame; tiap nilai baru yang belum pernah direkam memicu satu rekaman penuh (maks 12; 16 nilai berbeda). Baris `[badan] flip N: draw badan X (sebelumnya Y)` mencatat tiap perubahan (maks 300), sehingga seluruh sesi bisa dibaca sebagai garis waktu keadaan badan.
+Status: scene.cpp lolos cek sintaks (host, dengan dan tanpa __SWITCH__); belum di-build.

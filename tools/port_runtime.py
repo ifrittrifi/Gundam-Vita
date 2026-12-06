@@ -152,7 +152,7 @@ def add_dump_trigger(out):
           "    { static int held; static unsigned long long last; const int now = (b & 0x0006) == 0x0006;\n"
           "      const unsigned long long t = armGetSystemTick() / 19200000ull;   /* detik */\n"
           "      /* otomatis tiap 12 detik saat battle (>120 draw per frame): keadaan badan terekam tanpa menekan tombol */\n"
-          "      const int autorec = gundam_last_frame_draws > 120 && t - last >= 12;\n"
+          "      const int autorec = 0; (void)t; (void)gundam_last_frame_draws;   /* otomatis kini dari renderer ([badan]) */\n"
           "      if ((now && !held) || autorec) { if (gundam_dump_requests < 12) { gundam_dump_requests++; last = t;\n"
           "          fprintf(stderr, \"[rekam] permintaan %u (%s): frame berikutnya dicatat\\n\", gundam_dump_requests, autorec ? \"otomatis\" : \"tombol\"); } }\n"
           "      held = now; }\n")
