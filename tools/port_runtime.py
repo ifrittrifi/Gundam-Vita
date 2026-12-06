@@ -159,6 +159,28 @@ def add_dump_trigger(out):
     exact(inp, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
 
 
+def add_surface_log(out):
+    """Diagnostik sementara: catat tiap render target warna (alamat, ukuran, format, tiling) dan target yang dipakai sebagai tekstur."""
+    sc = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "surface_cache.cpp")
+    exact(sc, "#include <array>\n", "#include <array>\n#include <set>\n#include <tuple>\n")
+    exact(sc, "static void protect_surface(MemState &mem, ColorSurfaceCacheInfo &info) {",
+          '''static void gundam_log_surface(const char *what, const ColorSurfaceCacheInfo &i) {
+    static std::set<std::tuple<uint32_t, int, int, int, int, int>> seen;
+    static int lines;
+    const auto key = std::make_tuple(i.data.address(), (int)i.original_width, (int)i.original_height, (int)i.format, (int)i.tiling, what[1] == 'r');
+    if (lines >= 200 || !seen.insert(key).second) return;
+    lines++;
+    const char *tn[] = { "swizzled", "tiled", "linear" };
+    LOG_INFO("[surf] {} addr={:08x} {}x{} stride={} fmt={} tiling={} sync_fmt={}", what, i.data.address(), i.original_width, i.original_height,
+        i.stride_bytes, (int)i.format, (unsigned)i.tiling < 3 ? tn[(int)i.tiling] : "?", format_support_surface_sync(i.format));
+}
+
+static void protect_surface(MemState &mem, ColorSurfaceCacheInfo &info) {''')
+    exact(sc, "    info_added.tiling = tiling;\n", "    info_added.tiling = tiling;\n    gundam_log_surface(\"target\", info_added);\n")
+    exact(sc, "    ColorSurfaceCacheInfo &info = *ite->second;\n\n    const bool expanded_rgba4",
+          "    ColorSurfaceCacheInfo &info = *ite->second;\n    gundam_log_surface(\"sampled\", info);\n\n    const bool expanded_rgba4")
+
+
 def move_shaders(out):
     """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
@@ -273,6 +295,7 @@ def main(ref, out, link):
          open(os.path.join(hle, "hle_libc_alloc.c"), "a", encoding="utf-8") as f:
         f.write(inc.read())
 
+    add_surface_log(out)
     move_shaders(out)
     load_shader_cache(out)
 

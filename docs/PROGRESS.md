@@ -211,3 +211,8 @@ Garis waktu `[badan]`: draw badan berubah 0 -> 1/2/3 -> 33 -> 34/36 dalam bebera
 Model 00024713 (25 part) tidak dipanggil sama sekali pada rekaman berjumlah draw badan 1/3/7; ada pada 33-36. Jadi penentuan ada di atas 810572D0 (game-side, mungkin LOD/visibilitas/thread).
 Ditambah wrapper `[rantai]` untuk 812F9C16 (pemilih LOD per drawable), 812F43EE, 81076ADE, 812F8E56, 8122AE4C.
 Status: lolos cek sintaks; belum di-build.
+
+## Surface sync tidak bisa bekerja di port ini (7 Des)
+`compat.cpp` memaksa memory_mapping=disabled dan `add_protect` dikosongkan; seluruh jalur surface sync (context.cpp, transfer.cpp, surface_cache.cpp) hanya jalan bila enable_memory_mapping, dan double-buffer memakai buffer_trapping (proteksi halaman). Jadi `surface_sync=true` tidak berefek. Mengaktifkan pemetaan memori tidak aman tanpa proteksi halaman.
+Diagnostik baru `[surf]`: tiap render target warna (target) dan yang dipakai sebagai tekstur (sampled): alamat, ukuran, format, tiling, dukungan sync. Maks 200 baris. Tujuan: lihat apakah target yang relevan linear (surface sync hanya mendukung linear).
+Status: surface_cache.cpp lolos cek sintaks; belum di-build. Sementara.
