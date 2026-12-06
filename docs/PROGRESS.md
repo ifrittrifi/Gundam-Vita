@@ -178,3 +178,9 @@ Setiap tahap berikutnya akan ditambahkan di sini dengan tanggal, perintah/tool, 
 Referensi menulis `hashs-vk.dat`, `*.spv`, dan pipeline cache tetapi tidak pernah memuatnya (59 dari 59 shader di log terbaru sudah pernah dibuat di sesi lama).
 `tools/gundam_shadercache.inc` memanggil pemuatnya setelah `late_init`. Cache dibuang otomatis bila sumber penerjemah shader berubah.
 Status: lolos cek sintaks di host; belum di-build, belum diuji di konsol. Bukti di log: `[shader] cache SD: dimuat, N entri` pada sesi kedua.
+
+## Perekam manual L3+R3 (6 Des)
+Dump draw ([draw], [gxm], [model]/[part]/[mesh]) kini dipicu tombol L3+R3 (maks 6 per sesi, 800 draw), bukan otomatis.
+Tiap tekan menulis `[rekam] permintaan N` di debug.log; frame battle berikutnya dengan >120 draw dicatat sebagai dump N.
+Pemakaian: tekan saat badan TERLIHAT (dump 1), lalu saat HILANG (dump 2). Pembanding: tutorial bandingkan_draw.py.
+Status: lolos cek sintaks gxmtrace dan penerapan patch; belum di-build. Sementara, hapus setelah bug selesai.

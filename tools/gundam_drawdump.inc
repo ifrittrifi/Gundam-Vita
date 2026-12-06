@@ -1,16 +1,18 @@
 /* Diagnostik sementara "badan mobile suit tidak kelihatan": catat SEMUA draw dari beberapa frame battle ke debug.log.
    Bayangannya tampil, jadi draw yang sama (alamat indeks sama) harus bisa dicocokkan antara pass bayangan
-   (1536x1536) dan pass utama. Paling banyak 3 frame, berjarak minimal 150 frame. Hapus setelah selesai. */
+   (1536x1536) dan pass utama. Dipicu manual: tekan L3+R3 (maksimal 6 kali per sesi); frame sesudah tekanan yang dicatat. Hapus setelah selesai. */
 #include <cstdio>
 #ifdef __SWITCH__
 extern "C" volatile unsigned gundam_flips;   // switch_hang.inc: naik tiap sceDisplaySetFrameBuf
+extern "C" volatile unsigned gundam_dump_requests;   // switch_input.c: naik tiap L3+R3 ditekan
 #else
 static volatile unsigned gundam_flips;
+static volatile unsigned gundam_dump_requests;
 #endif
 
 namespace renderer::vulkan {
 static void gundam_draw_dump(VKContext &context, int type, uint32_t indices, size_t count, int base_vertex, const MemState &mem) {
-    static unsigned frame, draws_now, dumps, last_dump, n;
+    static unsigned frame, draws_now, dumps, n;
     static bool active;
     const unsigned flips = gundam_flips;
     if (flips != frame) {
@@ -18,17 +20,16 @@ static void gundam_draw_dump(VKContext &context, int type, uint32_t indices, siz
         if (active) std::fprintf(stderr, "[draw] selesai dump %u: %u draw\n", dumps, n);
         frame = flips;
         draws_now = 0;
-        active = previous > 120 && dumps < 3 && (!dumps || flips - last_dump >= 150);
+        active = previous > 120 && dumps < 6 && dumps < gundam_dump_requests;   // manual: L3+R3
         if (active) {
             dumps++;
-            last_dump = flips;
             n = 0;
             std::fprintf(stderr, "[draw] mulai dump %u pada flip %u, shader di %s\n", dumps, flips,
                 context.state.shaders_path.string().c_str());
         }
     }
     draws_now++;
-    if (!active || n >= 400) return;
+    if (!active || n >= 800) return;
 
     const GxmRecordState &r = context.record;
     const SceGxmFragmentProgram &fp = *r.fragment_program.get(mem);

@@ -142,6 +142,20 @@ def add_draw_dump(out):
           "    // can happen with asynchronous pipeline compilation\n")
 
 
+def add_dump_trigger(out):
+    """Pemicu perekaman manual: tiap L3+R3 ditekan menaikkan gundam_dump_requests (lihat gundam_drawdump.inc)."""
+    inp = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_input.c")
+    exact(inp, "void switch_input_poll(void) {\n",
+          "volatile unsigned gundam_dump_requests;\n\nvoid switch_input_poll(void) {\n")
+    exact(inp, "    hle_input_state.buttons = b;\n",
+          "    hle_input_state.buttons = b;\n"
+          "    { static int held; const int now = (b & 0x0006) == 0x0006;\n"
+          "      if (now && !held && gundam_dump_requests < 6) { gundam_dump_requests++;\n"
+          "          fprintf(stderr, \"[rekam] permintaan %u: frame berikutnya dicatat\\n\", gundam_dump_requests); }\n"
+          "      held = now; }\n")
+    exact(inp, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
+
+
 def load_shader_cache(out):
     """Panggil pemuat cache shader; kunci cache = hash sumber penerjemah shader setelah semua patch."""
     v = os.path.join(out, "THIRD_PARTY", "vita3k")
@@ -197,6 +211,7 @@ def main(ref, out, link):
     adapt_profiler(out)
     add_draw_dump(out)
     add_gxm_trace(out)
+    add_dump_trigger(out)
     fix_logging(out)
     shutil.copy(os.path.join(tools, "hle_gundam_audiodec.c"), hle)
     # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
