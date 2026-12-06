@@ -205,3 +205,9 @@ Status: lolos cek sintaks gxmtrace/modeltrace dan penerapan patch; belum di-buil
 ## Rekam otomatis berdasarkan perubahan keadaan (6 Des)
 Pemicu waktu 12 detik diganti: renderer menghitung draw badan (fs cf7b917ddacc5592) per frame; tiap nilai baru yang belum pernah direkam memicu satu rekaman penuh (maks 12; 16 nilai berbeda). Baris `[badan] flip N: draw badan X (sebelumnya Y)` mencatat tiap perubahan (maks 300), sehingga seluruh sesi bisa dibaca sebagai garis waktu keadaan badan.
 Status: scene.cpp lolos cek sintaks (host, dengan dan tanpa __SWITCH__); belum di-build.
+
+## Log eb367096 (6 Des): keadaan badan sepanjang sesi
+Garis waktu `[badan]`: draw badan berubah 0 -> 1/2/3 -> 33 -> 34/36 dalam beberapa flip (dan sebaliknya), yaitu hilang total, sebagian, penuh bergantian. Pencarian objek (81057898) tidak pernah gagal (333 panggilan, 0 hasil nol) -> dugaan pencarian gugur.
+Model 00024713 (25 part) tidak dipanggil sama sekali pada rekaman berjumlah draw badan 1/3/7; ada pada 33-36. Jadi penentuan ada di atas 810572D0 (game-side, mungkin LOD/visibilitas/thread).
+Ditambah wrapper `[rantai]` untuk 812F9C16 (pemilih LOD per drawable), 812F43EE, 81076ADE, 812F8E56, 8122AE4C.
+Status: lolos cek sintaks; belum di-build.

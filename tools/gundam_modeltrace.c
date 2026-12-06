@@ -84,6 +84,15 @@ void f_81057898(CPU *c) {
         hle_current_thread_uid());
 }
 
+/* rantai pemanggil model: tiap tingkat mencatat argumennya (r0-r3 dan 4 kata stack) selama jendela rekaman */
+static void chain(CPU *c, uint32_t fn) {
+    unsigned n;
+    if (!recording(&n)) return;
+    fprintf(stderr, "[rantai] %u.%u fn=%08x r0=%08x r1=%08x r2=%08x r3=%08x s=%08x,%08x,%08x,%08x lr=%08x\n",
+        gundam_dump_id, n, fn, c->r[0], c->r[1], c->r[2], c->r[3],
+        LD32(c->r[13]), LD32(c->r[13] + 4), LD32(c->r[13] + 8), LD32(c->r[13] + 12), c->r[14]);
+}
+
 #define WRAP(kind, a) void f_##a##_real(CPU *c); void f_##a(CPU *c) { kind(c, 0x##a##u); f_##a##_real(c); }
 WRAP(model, 81072050)
 WRAP(model, 8107215E)
@@ -96,3 +105,8 @@ WRAP(part, 81071C10)
 WRAP(mesh, 81072B8C)
 WRAP(mesh, 81072CA8)
 WRAP(mesh, 81072E8A)
+WRAP(chain, 812F9C16)
+WRAP(chain, 812F43EE)
+WRAP(chain, 81076ADE)
+WRAP(chain, 812F8E56)
+WRAP(chain, 8122AE4C)
