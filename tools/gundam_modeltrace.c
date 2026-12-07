@@ -83,8 +83,10 @@ void f_81057898(CPU *c) {
     if (!rec) return;
     const unsigned i = __atomic_fetch_add(&lookup_count, 1, __ATOMIC_RELAXED);
     if (i >= 1500) return;
-    fprintf(stderr, "[cari] %u.%u tabel=%08x id=%08x hasil=%08x lr=%08x t=%x\n", gundam_dump_id, i, tbl, id, c->r[0], lr,
-        hle_current_thread_uid());
+    const uint32_t obj = c->r[0], vt = obj ? LD32(obj) : 0;
+    /* vt+0x40 / vt+0x44 = fungsi yang dipanggil 81057224 / 810572D0 untuk menyusun perintah gambar model */
+    fprintf(stderr, "[cari] %u.%u tabel=%08x id=%08x hasil=%08x vt=%08x f40=%08x f44=%08x lr=%08x t=%x\n", gundam_dump_id, i, tbl, id, obj, vt,
+        vt ? LD32(vt + 0x40) : 0u, vt ? LD32(vt + 0x44) : 0u, lr, hle_current_thread_uid());
 }
 
 /* Hitung produsen per flip (game thread), tanpa jendela: satu baris [prod] per flip, maks 4000.

@@ -234,3 +234,8 @@ Status: lolos cek sintaks; belum di-build.
 ## Pembaca config.ini diperkeras
 - Sebelumnya hanya `kunci=nilai` huruf kecil persis yang terbaca; BOM di awal berkas, huruf besar, `kunci: nilai`, dan tanda kutip membuat baris dilewati diam-diam (diuji di host).
 - Kini BOM dibuang, huruf dikecilkan, `:` dianggap `=`, kutip diabaikan. Log `[config] build sync-v1`, berkas, dan baris mentah surface_sync tetap ada.
+
+## Audit pembangunan command list (812F9C16)
+- 812F9C16 hanya memilih slot LOD (r3 dijepit ke 2, mundur ke slot lebih rendah bila kosong) lalu memanggil 810572D0 / 81057224. Keduanya: cari objek di tabel 81EBAB80+0x80 (81057898), kunci mutex, lalu panggilan virtual [vtable+0x44] / [vtable+0x40] dengan r2 = nilai TLS 815E202C (offset 0x28).
+- Variabel TLS itu hanya dibaca (9 tempat, semua di 81057xxx); HLE __tls_get_addr mengembalikan blok nol per thread, sama seperti Vita asli.
+- Kesimpulan: keputusan menggambar atau tidak ada di dalam fungsi virtual itu. `[cari]` kini mencatat vt, f40, f44 supaya fungsi tujuannya diketahui.
