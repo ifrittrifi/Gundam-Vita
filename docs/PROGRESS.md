@@ -220,3 +220,9 @@ Status: surface_cache.cpp lolos cek sintaks; belum di-build. Sementara.
 ## Log 1f75b4a3: render target (7 Des)
 `[surf]`: 5 target. Scene utama 720x408 (1080x612) = a5160180 LINEAR stride 2944 (sync_fmt=true); layar a4138000/a4000000 720x408 swizzled; a53c2180 768x384 LINEAR (HUD/offscreen, draw kecil blend) ; a53c0180 32x32. Jadi target scene utama linear -> surface sync secara prinsip bisa mencakupnya. Baris `sampled` tidak muncul karena bug kunci (what[1] sama untuk 'target'/'sampled'); diperbaiki (what[0]=='s').
 Cache shader: dimuat 62 entri, 0 dibuat. dilewati 0,0. [badan] masih 0..88 bergantian.
+
+## Log 4c6dca68 (7 Des)
+Cache shader dimuat 64 entri; `[surf] sampled`: target scene a5160180 (linear) dan HUD a53c2180 (linear) dipakai GPU sebagai tekstur normal -> tidak ada bukti game membaca target dengan CPU; hipotesis surface sync melemah.
+[badan]: 99 perubahan; pola 0 -> 3 -> 33 (muncul) dan 33 -> 3 -> 0 (hilang) bertahap beberapa flip.
+Ditambah `[prod] flip=N mode4 mode0 lain model`: hitungan panggilan pemilih LOD (812F9C16, mode r2&0xF) dan model per flip game-thread, kontinu (maks 4000 baris), untuk dicocokkan dengan [badan] per nomor flip.
+Status: lolos cek sintaks; belum di-build.

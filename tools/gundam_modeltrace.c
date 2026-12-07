@@ -32,8 +32,11 @@ static int recording(unsigned *n) {
 }
 
 /* metode gambar model: r0 = objek model; jumlah bagian ada di +0xA */
+static unsigned pc_mode4, pc_mode0, pc_other, pc_model, pc_flip = ~0u, pc_lines;
+static void prod_tick(unsigned *counter);
 static void model(CPU *c, uint32_t fn) {
     unsigned n;
+    if (fn == 0x8107215Eu) prod_tick(&pc_model);
     if (!recording(&n)) return;
     const uint32_t m = c->r[0];
     char line[320];
@@ -84,9 +87,28 @@ void f_81057898(CPU *c) {
         hle_current_thread_uid());
 }
 
+/* Hitung produsen per flip (game thread), tanpa jendela: satu baris [prod] per flip, maks 4000.
+   Dicocokkan dengan [badan] (renderer) menurut nomor flip; selisih tetap (jeda render) bisa terbaca dari pola naik-turunnya. */
+static void prod_tick(unsigned *counter) {
+    const unsigned f = gundam_flips;
+    unsigned old = __atomic_load_n(&pc_flip, __ATOMIC_RELAXED);
+    if (old != f && __atomic_compare_exchange_n(&pc_flip, &old, f, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED) && old != ~0u
+        && pc_lines < 4000) {
+        pc_lines++;
+        fprintf(stderr, "[prod] flip=%u mode4=%u mode0=%u lain=%u model=%u\n", old,
+            __atomic_exchange_n(&pc_mode4, 0, __ATOMIC_RELAXED), __atomic_exchange_n(&pc_mode0, 0, __ATOMIC_RELAXED),
+            __atomic_exchange_n(&pc_other, 0, __ATOMIC_RELAXED), __atomic_exchange_n(&pc_model, 0, __ATOMIC_RELAXED));
+    }
+    __atomic_fetch_add(counter, 1, __ATOMIC_RELAXED);
+}
+
 /* rantai pemanggil model: tiap tingkat mencatat argumennya (r0-r3 dan 4 kata stack) selama jendela rekaman */
 static void chain(CPU *c, uint32_t fn) {
     unsigned n;
+    if (fn == 0x812F9C16u) {
+        const uint32_t m = c->r[2] & 0xFu;
+        prod_tick(m == 4 ? &pc_mode4 : m == 0 ? &pc_mode0 : &pc_other);
+    }
     if (!recording(&n)) return;
     fprintf(stderr, "[rantai] %u.%u fn=%08x r0=%08x r1=%08x r2=%08x r3=%08x s=%08x,%08x,%08x,%08x lr=%08x\n",
         gundam_dump_id, n, fn, c->r[0], c->r[1], c->r[2], c->r[3],
