@@ -167,7 +167,7 @@ def add_surface_log(out):
           '''static void gundam_log_surface(const char *what, const ColorSurfaceCacheInfo &i) {
     static std::set<std::tuple<uint32_t, int, int, int, int, int>> seen;
     static int lines;
-    const auto key = std::make_tuple(i.data.address(), (int)i.original_width, (int)i.original_height, (int)i.format, (int)i.tiling, what[1] == 'r');
+    const auto key = std::make_tuple(i.data.address(), (int)i.original_width, (int)i.original_height, (int)i.format, (int)i.tiling, what[0] == 's');
     if (lines >= 200 || !seen.insert(key).second) return;
     lines++;
     const char *tn[] = { "swizzled", "tiled", "linear" };

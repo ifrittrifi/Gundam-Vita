@@ -216,3 +216,7 @@ Status: lolos cek sintaks; belum di-build.
 `compat.cpp` memaksa memory_mapping=disabled dan `add_protect` dikosongkan; seluruh jalur surface sync (context.cpp, transfer.cpp, surface_cache.cpp) hanya jalan bila enable_memory_mapping, dan double-buffer memakai buffer_trapping (proteksi halaman). Jadi `surface_sync=true` tidak berefek. Mengaktifkan pemetaan memori tidak aman tanpa proteksi halaman.
 Diagnostik baru `[surf]`: tiap render target warna (target) dan yang dipakai sebagai tekstur (sampled): alamat, ukuran, format, tiling, dukungan sync. Maks 200 baris. Tujuan: lihat apakah target yang relevan linear (surface sync hanya mendukung linear).
 Status: surface_cache.cpp lolos cek sintaks; belum di-build. Sementara.
+
+## Log 1f75b4a3: render target (7 Des)
+`[surf]`: 5 target. Scene utama 720x408 (1080x612) = a5160180 LINEAR stride 2944 (sync_fmt=true); layar a4138000/a4000000 720x408 swizzled; a53c2180 768x384 LINEAR (HUD/offscreen, draw kecil blend) ; a53c0180 32x32. Jadi target scene utama linear -> surface sync secara prinsip bisa mencakupnya. Baris `sampled` tidak muncul karena bug kunci (what[1] sama untuk 'target'/'sampled'); diperbaiki (what[0]=='s').
+Cache shader: dimuat 62 entri, 0 dibuat. dilewati 0,0. [badan] masih 0..88 bergantian.
