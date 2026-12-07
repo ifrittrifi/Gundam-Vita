@@ -230,3 +230,7 @@ Status: lolos cek sintaks; belum di-build.
 ## Surface sync tanpa pemetaan memori (opt-in)
 - `add_surface_sync` di tools/port_runtime.py: dengan `surface_sync=true` di config.ini, setiap target linear (scene utama a5160180 dan a53c2180) disalin dari GPU ke buffer sementara lalu ke memori game, tanpa proteksi halaman. Log `[sync]` tiap 600 salinan.
 - Default tetap mati (biaya sekitar 1,2 MB per target per scene). Status: lolos cek sintaks, belum ter-build/teruji.
+
+## Pembaca config.ini diperkeras
+- Sebelumnya hanya `kunci=nilai` huruf kecil persis yang terbaca; BOM di awal berkas, huruf besar, `kunci: nilai`, dan tanda kutip membuat baris dilewati diam-diam (diuji di host).
+- Kini BOM dibuang, huruf dikecilkan, `:` dianggap `=`, kutip diabaikan. Log `[config] build sync-v1`, berkas, dan baris mentah surface_sync tetap ada.

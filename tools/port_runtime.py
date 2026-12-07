@@ -163,7 +163,9 @@ def add_config_log(out):
     """Log asal config: build, berkas yang dibaca, dan baris mentah surface_sync (untuk menelusuri config yang tidak terbaca)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     exact(sw, "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n",
-          "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    fprintf(stderr, \"[config] build sync-v1; berkas %s/config.ini: %s\\n\", BASE, f ? \"terbuka\" : \"TIDAK ADA\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n            if (strstr(line, \"surface_sync\") || strstr(line, \"sinkron_surface\")) fprintf(stderr, \"[config] baris mentah: %.60s\", line);\n")
+          "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    fprintf(stderr, \"[config] build sync-v1; berkas %s/config.ini: %s\\n\", BASE, f ? \"terbuka\" : \"TIDAK ADA\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n            if (strstr(line, \"surface_sync\") || strstr(line, \"sinkron_surface\")) fprintf(stderr, \"[config] baris mentah: %.60s\", line);\n"
+          "            if ((unsigned char)line[0] == 0xEF && (unsigned char)line[1] == 0xBB && (unsigned char)line[2] == 0xBF) memmove(line, line + 3, strlen(line + 3) + 1);   /* BOM editor */\n"
+          "            for (char *q = line; *q; q++) { if (*q >= 'A' && *q <= 'Z') *q += 32; else if (*q == ':') *q = '='; else if (*q == '\\\"' || *q == '\\'') *q = ' '; }   /* huruf besar, titik dua, tanda kutip */\n")
 
 
 def add_surface_sync(out):
