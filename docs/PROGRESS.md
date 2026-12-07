@@ -239,3 +239,8 @@ Status: lolos cek sintaks; belum di-build.
 - 812F9C16 hanya memilih slot LOD (r3 dijepit ke 2, mundur ke slot lebih rendah bila kosong) lalu memanggil 810572D0 / 81057224. Keduanya: cari objek di tabel 81EBAB80+0x80 (81057898), kunci mutex, lalu panggilan virtual [vtable+0x44] / [vtable+0x40] dengan r2 = nilai TLS 815E202C (offset 0x28).
 - Variabel TLS itu hanya dibaca (9 tempat, semua di 81057xxx); HLE __tls_get_addr mengembalikan blok nol per thread, sama seperti Vita asli.
 - Kesimpulan: keputusan menggambar atau tidak ada di dalam fungsi virtual itu. `[cari]` kini mencatat vt, f40, f44 supaya fungsi tujuannya diketahui.
+
+## Uji sync pertama (build 9ef4b80+)
+- Config terbaca benar (`surface_sync=true`); tetapi tidak ada baris `[sync]` sama sekali, jadi salinan ke memori game belum pernah jalan.
+- `[cari]` menunjukkan satu vtable (814e8d54): f40=81071417, f44=8107148b; keduanya pembungkus tipis ke 8107215E / 81072474 (sudah dijejak, selesai normal).
+- Ditambah log `[sync] panggilan N: tanpa-target / tidak-perlu / mprotect` di perform_surface_sync untuk melihat di mana jalur terputus.

@@ -192,6 +192,19 @@ def add_surface_sync(out):
             LOG_INFO("[sync] surface {:08x} {}x{} disalin ke memori game (total {})", surface->data.address(), surface->original_width, surface->original_height, synced);
     }
 """)
+    exact(sc, "    if (last_written_surface == nullptr || !*last_written_surface->need_surface_sync)\n        return nullptr;\n\n    VKContext *context",
+          """    {   // diagnostik sementara: kenapa [sync] tidak muncul
+        static unsigned calls, nothing, notneeded;
+        const unsigned n = ++calls;
+        if (last_written_surface == nullptr) ++nothing;
+        else if (!*last_written_surface->need_surface_sync) ++notneeded;
+        if (n <= 10 || (n % 600) == 0)
+            fprintf(stderr, "[sync] panggilan %u: tanpa-target %u, tidak-perlu %u, mprotect=%d\\n", n, nothing, notneeded, (int)can_mprotect_mapped_memory);
+    }
+    if (last_written_surface == nullptr || !*last_written_surface->need_surface_sync)
+        return nullptr;
+
+    VKContext *context""")
     exact(os.path.join(vk, "context.cpp"), "    if (state.features.enable_memory_mapping && !state.disable_surface_sync && submit)",
           "    if (!state.disable_surface_sync && submit)")
     exact(os.path.join(vk, "renderer.cpp"), "    pipeline_cache.init(support_rasterized_order_access);\n",
