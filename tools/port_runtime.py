@@ -159,6 +159,36 @@ def add_dump_trigger(out):
     exact(inp, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
 
 
+def add_surface_sync(out):
+    """Surface sync tanpa pemetaan memori/proteksi halaman (config surface_sync=true): tiap scene yang menulis target
+    linear disalin dari GPU ke buffer sementara, lalu ke memori game (jalur copy_buffer milik U8U8U8/U4U4U4U4 dipakai untuk semua format)."""
+    vk = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan")
+    sc = os.path.join(vk, "surface_cache.cpp")
+    exact(sc, "    if (!state.features.enable_memory_mapping)\n        return nullptr;\n\n    if (last_written_surface == nullptr",
+          "    // Port: jalur tanpa pemetaan memori (staging buffer + salin ke memori game)\n\n    if (last_written_surface == nullptr")
+    exact(sc, "    const bool needs_copy_buffer = format_need_additional_memory(last_written_surface->format)\n        || surface_sync_needs_u4u4u4u4_repack(*last_written_surface);",
+          "    const bool needs_copy_buffer = true;   // Port: selalu lewat buffer sementara")
+    exact(sc, "        *info_added.need_surface_sync = color->surfaceType == SCE_GXM_COLOR_SURFACE_LINEAR;",
+          "        *info_added.need_surface_sync = color->surfaceType == SCE_GXM_COLOR_SURFACE_LINEAR && format_support_surface_sync(info_added.format);")
+    exact(sc, "    uint8_t *pixels = surface->data.cast<uint8_t>().get(mem);\n",
+          """    uint8_t *pixels = surface->data.cast<uint8_t>().get(mem);
+
+    if (!surface_sync_needs_u4u4u4u4_repack(*surface) && !format_need_additional_memory(surface->format) && surface->copy_buffer) {
+        // Port: salin hasil GPU ke memori game (tanpa pemetaan memori)
+        const size_t row_bytes = static_cast<size_t>(pixel_stride) * vk::blockSize(surface->texture.format);
+        const size_t guest_bytes = surface->total_bytes;
+        std::memcpy(pixels, surface->copy_buffer->mapped_data, std::min<size_t>(row_bytes * surface->original_height, guest_bytes));
+        static unsigned synced;
+        if ((++synced % 600) == 1)
+            LOG_INFO("[sync] surface {:08x} {}x{} disalin ke memori game (total {})", surface->data.address(), surface->original_width, surface->original_height, synced);
+    }
+""")
+    exact(os.path.join(vk, "context.cpp"), "    if (state.features.enable_memory_mapping && !state.disable_surface_sync && submit)",
+          "    if (!state.disable_surface_sync && submit)")
+    exact(os.path.join(vk, "renderer.cpp"), "    pipeline_cache.init(support_rasterized_order_access);\n",
+          "    surface_cache.can_mprotect_mapped_memory = false;   // Port: tanpa proteksi halaman, sinkron semua target linear\n    pipeline_cache.init(support_rasterized_order_access);\n")
+
+
 def add_surface_log(out):
     """Diagnostik sementara: catat tiap render target warna (alamat, ukuran, format, tiling) dan target yang dipakai sebagai tekstur."""
     sc = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "surface_cache.cpp")
@@ -296,6 +326,7 @@ def main(ref, out, link):
         f.write(inc.read())
 
     add_surface_log(out)
+    add_surface_sync(out)
     move_shaders(out)
     load_shader_cache(out)
 

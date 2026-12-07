@@ -226,3 +226,7 @@ Cache shader dimuat 64 entri; `[surf] sampled`: target scene a5160180 (linear) d
 [badan]: 99 perubahan; pola 0 -> 3 -> 33 (muncul) dan 33 -> 3 -> 0 (hilang) bertahap beberapa flip.
 Ditambah `[prod] flip=N mode4 mode0 lain model`: hitungan panggilan pemilih LOD (812F9C16, mode r2&0xF) dan model per flip game-thread, kontinu (maks 4000 baris), untuk dicocokkan dengan [badan] per nomor flip.
 Status: lolos cek sintaks; belum di-build.
+
+## Surface sync tanpa pemetaan memori (opt-in)
+- `add_surface_sync` di tools/port_runtime.py: dengan `surface_sync=true` di config.ini, setiap target linear (scene utama a5160180 dan a53c2180) disalin dari GPU ke buffer sementara lalu ke memori game, tanpa proteksi halaman. Log `[sync]` tiap 600 salinan.
+- Default tetap mati (biaya sekitar 1,2 MB per target per scene). Status: lolos cek sintaks, belum ter-build/teruji.
