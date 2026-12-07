@@ -159,6 +159,13 @@ def add_dump_trigger(out):
     exact(inp, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
 
 
+def add_config_log(out):
+    """Log asal config: build, berkas yang dibaca, dan baris mentah surface_sync (untuk menelusuri config yang tidak terbaca)."""
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    exact(sw, "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n",
+          "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    fprintf(stderr, \"[config] build sync-v1; berkas %s/config.ini: %s\\n\", BASE, f ? \"terbuka\" : \"TIDAK ADA\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n            if (strstr(line, \"surface_sync\") || strstr(line, \"sinkron_surface\")) fprintf(stderr, \"[config] baris mentah: %.60s\", line);\n")
+
+
 def add_surface_sync(out):
     """Surface sync tanpa pemetaan memori/proteksi halaman (config surface_sync=true): tiap scene yang menulis target
     linear disalin dari GPU ke buffer sementara, lalu ke memori game (jalur copy_buffer milik U8U8U8/U4U4U4U4 dipakai untuk semua format)."""
@@ -327,6 +334,7 @@ def main(ref, out, link):
 
     add_surface_log(out)
     add_surface_sync(out)
+    add_config_log(out)
     move_shaders(out)
     load_shader_cache(out)
 
