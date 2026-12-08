@@ -19,8 +19,7 @@ for m in $MODS; do
     case $m in
         eboot) sed -i 's/^name\tmain$/name\teboot/' "$W/w_$m/module.txt"
                stop="--stop-address=0x$(sort "$W/w_$m/imports.tsv" | head -n 1 | cut -f 1)"
-               # diagnostik sementara: pembungkusnya ada di tools/gundam_modeltrace.c
-               extra="--wrap 81072050,8107215E,81072474,81072590,81072974,8107182C,810719F6,81071C10,81072B8C,81072CA8,81072E8A,81057898,812F9C16,812F43EE,81076ADE,812F8E56,8122AE4C" ;;
+               ;;
         libc) extra="--override 8032BA18,8032BA28,8032BA38,8032BA48,8032BA58"; flag=":fallback:nostart" ;;
         libhttp) extra="--override 804A1CD0" ;;   # Adler-32 NEON, diganti versi C di hle_gundam.c
         libfiber) extra="--override 80481000,80481064,80481098,804810B0,804810E4 --setjmp 80481098" ;;

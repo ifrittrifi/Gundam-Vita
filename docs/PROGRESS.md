@@ -249,3 +249,9 @@ Status: lolos cek sintaks; belum di-build.
 - `[sync] panggilan` muncul (perform_surface_sync dipanggil, target ada, mprotect=0), tetapi `disalin` tidak pernah: permintaan FenceWait/PostSurfaceSync hanya dikirim di dalam `if (enable_memory_mapping)` dan thread penunggu fence hanya dibuat saat pemetaan memori aktif. Jadi hasil GPU tidak pernah disalin.
 - Perbaikan: thread penunggu dibuat juga bila `surface_sync` aktif tanpa pemetaan (creation.cpp), dan permintaan dikirim di luar blok pemetaan (context.cpp).
 - Catatan: di log ini draw badan sempat bertahan >50 flip (1663-1720) berbeda dari sebelumnya yang 1-3 flip; belum bisa dipastikan penyebabnya.
+
+## Selesai: badan hilang acak (terkonfirmasi di konsol)
+- Dengan `surface_sync=true` dan perbaikan thread penunggu + PostSurfaceSync (69297c1), badan Mobile Suit tidak lagi hilang acak (dilaporkan pengguna). Log: `[sync] surface a4138000 720x408 disalin ke memori game`.
+- Surface sync kini hidup secara default (config baru). fps battle sekitar 29 di resolution 1.5.
+- Pembersihan: semua diagnostik sementara dibuang (`[draw]`, `[gxm]`, `[model]/[part]/[mesh]`, `[cari]`, `[rantai]`, `[prod]`, `[badan]`, `[surf]`, perekam L3+R3/otomatis, daftar --wrap eboot). Berkas gundam_gxmtrace.c, gundam_modeltrace.c, gundam_drawdump.inc dihapus. Pembaca config yang lebih tangguh dipertahankan.
+- Penyebab "macet-macet": perekam otomatis ([badan] memicu hingga 12 dump, fps turun ke 10-17 saat itu). Sudah hilang bersama pembersihan; perlu dikonfirmasi di build berikutnya.

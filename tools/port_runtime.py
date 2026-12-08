@@ -113,57 +113,21 @@ def fix_logging(out):
           "#define LOG_INFO_ONCE(...) do { static bool senran_once_; if (!senran_once_) { senran_once_ = true; LOG_INFO(__VA_ARGS__); } } while (0)")
 
 
-def add_gxm_trace(out):
-    """Diagnostik sementara: asal panggilan draw (lihat gundam_gxmtrace.c)."""
-    tools = os.path.dirname(os.path.abspath(__file__))
-    for name in ("gundam_gxmtrace.c", "gundam_modeltrace.c"):
-        shutil.copy(os.path.join(tools, name), os.path.join(out, "TOOLS", "recomp", "hle"))
-    gxm = os.path.join(out, "THIRD_PARTY", "vita3k", "modules", "SceGxm", "SceGxm.cpp")
-    exact(gxm, "static int gxmDrawElementGeneral(",
-          "#if defined(SENRAN_PORT) && defined(__SWITCH__)\n"
-          "extern \"C\" void gundam_gxm_trace(unsigned, uint32_t);\n"
-          "#endif\nstatic int gxmDrawElementGeneral(")
-    exact(gxm, "    const void *indices_ptr = indexData.get(emuenv.mem);\n\n    gxmSetUniformBuffers(",
-          "    const void *indices_ptr = indexData.get(emuenv.mem);\n"
-          "#if defined(SENRAN_PORT) && defined(__SWITCH__)\n"
-          "    gundam_gxm_trace(indexCount, indexData.address());\n"
-          "#endif\n\n    gxmSetUniformBuffers(")
 
 
-def add_draw_dump(out):
-    """Diagnostik sementara: daftar draw beberapa frame battle (lihat gundam_drawdump.inc)."""
-    d = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan")
-    shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gundam_drawdump.inc"), d)
-    scene = os.path.join(d, "scene.cpp")
-    exact(scene, "#include <cmath>\n\nnamespace renderer::vulkan {\n",
-          '#include <cmath>\n#include "gundam_drawdump.inc"\n\nnamespace renderer::vulkan {\n')
-    exact(scene, "    // can happen with asynchronous pipeline compilation\n",
-          "    gundam_draw_dump(context, type, indices.address(), count, base_vertex, mem);\n\n"
-          "    // can happen with asynchronous pipeline compilation\n")
 
-
-def add_dump_trigger(out):
-    """Pemicu perekaman manual: tiap L3+R3 ditekan menaikkan gundam_dump_requests (lihat gundam_drawdump.inc)."""
-    inp = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_input.c")
-    exact(inp, "void switch_input_poll(void) {\n",
-          "volatile unsigned gundam_dump_requests;\nextern volatile unsigned gundam_last_frame_draws;\n\nvoid switch_input_poll(void) {\n")
-    exact(inp, "    hle_input_state.buttons = b;\n",
-          "    hle_input_state.buttons = b;\n"
-          "    { static int held; static unsigned long long last; const int now = (b & 0x0006) == 0x0006;\n"
-          "      const unsigned long long t = armGetSystemTick() / 19200000ull;   /* detik */\n"
-          "      /* otomatis tiap 12 detik saat battle (>120 draw per frame): keadaan badan terekam tanpa menekan tombol */\n"
-          "      const int autorec = 0; (void)t; (void)gundam_last_frame_draws;   /* otomatis kini dari renderer ([badan]) */\n"
-          "      if ((now && !held) || autorec) { if (gundam_dump_requests < 12) { gundam_dump_requests++; last = t;\n"
-          "          fprintf(stderr, \"[rekam] permintaan %u (%s): frame berikutnya dicatat\\n\", gundam_dump_requests, autorec ? \"otomatis\" : \"tombol\"); } }\n"
-          "      held = now; }\n")
-    exact(inp, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
+def enable_surface_sync_default(out):
+    """surface_sync menyelesaikan badan Mobile Suit yang hilang acak: dibuat hidup secara default."""
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    exact(sw, '{ "surface_sync", 0, DISPLAY, "true = salin hasil render ke memori game; hanya untuk resolution bulat" },',
+          '{ "surface_sync", 1, DISPLAY, "true = salin hasil render ke memori game (mencegah badan Mobile Suit hilang acak); sedikit memakan fps" },')
 
 
 def add_config_log(out):
-    """Log asal config: build, berkas yang dibaca, dan baris mentah surface_sync (untuk menelusuri config yang tidak terbaca)."""
+    """Pembaca config.ini lebih tangguh: BOM editor, huruf besar, titik dua, dan tanda kutip tidak lagi membuat baris dilewati diam-diam."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     exact(sw, "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n",
-          "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    fprintf(stderr, \"[config] build sync-v1; berkas %s/config.ini: %s\\n\", BASE, f ? \"terbuka\" : \"TIDAK ADA\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n            if (strstr(line, \"surface_sync\") || strstr(line, \"sinkron_surface\")) fprintf(stderr, \"[config] baris mentah: %.60s\", line);\n"
+          "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n\n"
           "            if ((unsigned char)line[0] == 0xEF && (unsigned char)line[1] == 0xBB && (unsigned char)line[2] == 0xBF) memmove(line, line + 3, strlen(line + 3) + 1);   /* BOM editor */\n"
           "            for (char *q = line; *q; q++) { if (*q >= 'A' && *q <= 'Z') *q += 32; else if (*q == ':') *q = '='; else if (*q == '\\\"' || *q == '\\'') *q = ' '; }   /* huruf besar, titik dua, tanda kutip */\n")
 
@@ -188,23 +152,10 @@ def add_surface_sync(out):
         const size_t guest_bytes = surface->total_bytes;
         std::memcpy(pixels, surface->copy_buffer->mapped_data, std::min<size_t>(row_bytes * surface->original_height, guest_bytes));
         static unsigned synced;
-        if ((++synced % 600) == 1)
-            LOG_INFO("[sync] surface {:08x} {}x{} disalin ke memori game (total {})", surface->data.address(), surface->original_width, surface->original_height, synced);
+        if (++synced == 1)
+            LOG_INFO("[sync] surface {:08x} {}x{} disalin ke memori game (log sekali)", surface->data.address(), surface->original_width, surface->original_height);
     }
 """)
-    exact(sc, "    if (last_written_surface == nullptr || !*last_written_surface->need_surface_sync)\n        return nullptr;\n\n    VKContext *context",
-          """    {   // diagnostik sementara: kenapa [sync] tidak muncul
-        static unsigned calls, nothing, notneeded;
-        const unsigned n = ++calls;
-        if (last_written_surface == nullptr) ++nothing;
-        else if (!*last_written_surface->need_surface_sync) ++notneeded;
-        if (n <= 10 || (n % 600) == 0)
-            fprintf(stderr, "[sync] panggilan %u: tanpa-target %u, tidak-perlu %u, mprotect=%d\\n", n, nothing, notneeded, (int)can_mprotect_mapped_memory);
-    }
-    if (last_written_surface == nullptr || !*last_written_surface->need_surface_sync)
-        return nullptr;
-
-    VKContext *context""")
     # tanpa pemetaan memori thread penunggu fence tidak ada dan permintaan sync tidak pernah dikirim: aktifkan keduanya
     exact(os.path.join(vk, "creation.cpp"), "    } else {\n        // these are not needed when using memory mapping\n",
           "    } else {\n        if (!state.disable_surface_sync && !state.gpu_request_wait_thread.joinable())\n            state.gpu_request_wait_thread = std::thread(&VKState::wait_thread_function, &state, std::cref(mem));\n        // these are not needed when using memory mapping\n")
@@ -217,27 +168,6 @@ def add_surface_sync(out):
     exact(os.path.join(vk, "renderer.cpp"), "    pipeline_cache.init(support_rasterized_order_access);\n",
           "    surface_cache.can_mprotect_mapped_memory = false;   // Port: tanpa proteksi halaman, sinkron semua target linear\n    pipeline_cache.init(support_rasterized_order_access);\n")
 
-
-def add_surface_log(out):
-    """Diagnostik sementara: catat tiap render target warna (alamat, ukuran, format, tiling) dan target yang dipakai sebagai tekstur."""
-    sc = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "surface_cache.cpp")
-    exact(sc, "#include <array>\n", "#include <array>\n#include <set>\n#include <tuple>\n")
-    exact(sc, "static void protect_surface(MemState &mem, ColorSurfaceCacheInfo &info) {",
-          '''static void gundam_log_surface(const char *what, const ColorSurfaceCacheInfo &i) {
-    static std::set<std::tuple<uint32_t, int, int, int, int, int>> seen;
-    static int lines;
-    const auto key = std::make_tuple(i.data.address(), (int)i.original_width, (int)i.original_height, (int)i.format, (int)i.tiling, what[0] == 's');
-    if (lines >= 200 || !seen.insert(key).second) return;
-    lines++;
-    const char *tn[] = { "swizzled", "tiled", "linear" };
-    LOG_INFO("[surf] {} addr={:08x} {}x{} stride={} fmt={} tiling={} sync_fmt={}", what, i.data.address(), i.original_width, i.original_height,
-        i.stride_bytes, (int)i.format, (unsigned)i.tiling < 3 ? tn[(int)i.tiling] : "?", format_support_surface_sync(i.format));
-}
-
-static void protect_surface(MemState &mem, ColorSurfaceCacheInfo &info) {''')
-    exact(sc, "    info_added.tiling = tiling;\n", "    info_added.tiling = tiling;\n    gundam_log_surface(\"target\", info_added);\n")
-    exact(sc, "    ColorSurfaceCacheInfo &info = *ite->second;\n\n    const bool expanded_rgba4",
-          "    ColorSurfaceCacheInfo &info = *ite->second;\n    gundam_log_surface(\"sampled\", info);\n\n    const bool expanded_rgba4")
 
 
 def move_shaders(out):
@@ -304,9 +234,6 @@ def main(ref, out, link):
     remove_cheats(out)
     remove_parallel(out)
     adapt_profiler(out)
-    add_draw_dump(out)
-    add_gxm_trace(out)
-    add_dump_trigger(out)
     fix_logging(out)
     shutil.copy(os.path.join(tools, "hle_gundam_audiodec.c"), hle)
     # pencatat crash tahan-rusak (menimpa versi referensi) dan penyiapannya
@@ -354,9 +281,9 @@ def main(ref, out, link):
          open(os.path.join(hle, "hle_libc_alloc.c"), "a", encoding="utf-8") as f:
         f.write(inc.read())
 
-    add_surface_log(out)
     add_surface_sync(out)
     add_config_log(out)
+    enable_surface_sync_default(out)
     move_shaders(out)
     load_shader_cache(out)
 
