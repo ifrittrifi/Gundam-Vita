@@ -255,3 +255,6 @@ Status: lolos cek sintaks; belum di-build.
 - Surface sync kini hidup secara default (config baru). fps battle sekitar 29 di resolution 1.5.
 - Pembersihan: semua diagnostik sementara dibuang (`[draw]`, `[gxm]`, `[model]/[part]/[mesh]`, `[cari]`, `[rantai]`, `[prod]`, `[badan]`, `[surf]`, perekam L3+R3/otomatis, daftar --wrap eboot). Berkas gundam_gxmtrace.c, gundam_modeltrace.c, gundam_drawdump.inc dihapus. Pembaca config yang lebih tangguh dipertahankan.
 - Penyebab "macet-macet": perekam otomatis ([badan] memicu hingga 12 dump, fps turun ke 10-17 saat itu). Sudah hilang bersama pembersihan; perlu dikonfirmasi di build berikutnya.
+
+## Nama log
+- Berkas log sekarang `Gundam-Switch.log` (sebelumnya debug.log), di folder switch/Gundam-Switch.

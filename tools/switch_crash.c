@@ -146,7 +146,7 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
 }
 
 /* Menggantikan abort() newlib. Yang bawaan membongkar proses (fs ditutup) saat thread lain masih menulis log:
-   thread itu crash dan pesan terakhir hilang. Di sini: simpan debug.log, catat jejak, lalu keluar langsung. */
+   thread itu crash dan pesan terakhir hilang. Di sini: simpan Gundam-Switch.log, catat jejak, lalu keluar langsung. */
 _Noreturn void abort(void) {
     if (!__atomic_exchange_n(&entered, 1, __ATOMIC_SEQ_CST)) {
         fsync(fileno(stderr));

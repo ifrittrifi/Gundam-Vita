@@ -1,4 +1,4 @@
-/* Semua penulisan ke debug.log (fd 1 dan 2) lewat satu kunci. Tanpa ini thread yang menulis bersamaan saling
+/* Semua penulisan ke Gundam-Switch.log (fd 1 dan 2) lewat satu kunci. Tanpa ini thread yang menulis bersamaan saling
    menimpa posisi file: baris log hilang dan celahnya berisi sisa data lama di kartu SD.
    Disambungkan dengan -Wl,--wrap=_write_r. */
 #include <switch.h>

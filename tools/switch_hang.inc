@@ -1,6 +1,6 @@
 
 /* ---- pendeteksi macet (Gundam) ----
-   Bila game tidak memanggil sceDisplaySetFrameBuf selama 12 detik, tulis ke debug.log posisi setiap thread
+   Bila game tidak memanggil sceDisplaySetFrameBuf selama 12 detik, tulis ke Gundam-Switch.log posisi setiap thread
    (dua sampel berjarak 2 detik): nama, %CPU, dan jejak fungsi (f_XXXXXXXX = fungsi guest). */
 volatile unsigned gundam_flips;          /* dinaikkan di compat.cpp */
 #define GW_DEPTH 28

@@ -105,7 +105,7 @@ def adapt_profiler(out):
 
 
 def fix_logging(out):
-    """debug.log: satu kunci untuk semua penulis, dan LOG_*_ONCE benar-benar sekali."""
+    """Gundam-Switch.log: satu kunci untuk semua penulis, dan LOG_*_ONCE benar-benar sekali."""
     tools = os.path.dirname(os.path.abspath(__file__))
     shutil.copy(os.path.join(tools, "gundam_loglock.c"), os.path.join(out, "SOURCE", "PLATFORM", "switch"))
     exact(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"), "-Wl,-z,notext ", "-Wl,-z,notext -Wl,--wrap=_write_r ")
@@ -219,7 +219,7 @@ def main(ref, out, link):
           {r"ST32\(VAR_SceLibKernel_93B8AA67, 0x5EC0A11Eu\);":
            "ST32(VAR_SceLibKernel_93B8AA67, 0x5EC0A11Eu);\n    ST32(VAR_SceLibc_3CE6109D, LD32(0x80364158u));"})
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch")
-    patch(os.path.join(sw, "switch_setup.c"), {"Senran-Switch": "Gundam-Switch", "PCSE00787": "PCSE00915"})
+    patch(os.path.join(sw, "switch_setup.c"), {"Senran-Switch": "Gundam-Switch", "PCSE00787": "PCSE00915", "/debug.log": "/Gundam-Switch.log"})
     compat = os.path.join(out, "SOURCE", "PLATFORM", "vita3k_compat")
     patch(os.path.join(compat, "src", "compat.cpp"), {"PCSE00787": "PCSE00915", "Senran-Switch": "Gundam-Switch"})
     patch(os.path.join(compat, "include", "io", "state.h"), {"PCSE00787": "PCSE00915"})
