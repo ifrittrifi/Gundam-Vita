@@ -258,3 +258,6 @@ Status: lolos cek sintaks; belum di-build.
 
 ## Nama log
 - Berkas log sekarang `Gundam-Switch.log` (sebelumnya debug.log), di folder switch/Gundam-Switch.
+
+## surface_sync dikunci hidup
+- Kunci surface_sync dihapus dari config.ini; compat.cpp memaksa disable_surface_sync=false. Baris lama di config pengguna diabaikan.

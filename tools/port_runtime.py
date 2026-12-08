@@ -116,11 +116,12 @@ def fix_logging(out):
 
 
 
-def enable_surface_sync_default(out):
-    """surface_sync menyelesaikan badan Mobile Suit yang hilang acak: dibuat hidup secara default."""
+def lock_surface_sync(out):
+    """surface_sync selalu hidup dan tidak lagi ada di config.ini (menyelesaikan badan Mobile Suit hilang acak)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
-    exact(sw, '{ "surface_sync", 0, DISPLAY, "true = salin hasil render ke memori game; hanya untuk resolution bulat" },',
-          '{ "surface_sync", 1, DISPLAY, "true = salin hasil render ke memori game (mencegah badan Mobile Suit hilang acak); sedikit memakan fps" },')
+    exact(sw, '    { "surface_sync", 0, DISPLAY, "true = salin hasil render ke memori game; hanya untuk resolution bulat" },\n', "")
+    exact(os.path.join(out, "SOURCE", "PLATFORM", "vita3k_compat", "src", "compat.cpp"),
+          'g_env->renderer->disable_surface_sync = !switch_config("surface_sync");', "g_env->renderer->disable_surface_sync = false;   // Gundam: selalu hidup")
 
 
 def add_config_log(out):
@@ -133,7 +134,7 @@ def add_config_log(out):
 
 
 def add_surface_sync(out):
-    """Surface sync tanpa pemetaan memori/proteksi halaman (config surface_sync=true): tiap scene yang menulis target
+    """Surface sync tanpa pemetaan memori/proteksi halaman (selalu hidup, bukan pilihan config): tiap scene yang menulis target
     linear disalin dari GPU ke buffer sementara, lalu ke memori game (jalur copy_buffer milik U8U8U8/U4U4U4U4 dipakai untuk semua format)."""
     vk = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan")
     sc = os.path.join(vk, "surface_cache.cpp")
@@ -283,7 +284,7 @@ def main(ref, out, link):
 
     add_surface_sync(out)
     add_config_log(out)
-    enable_surface_sync_default(out)
+    lock_surface_sync(out)
     move_shaders(out)
     load_shader_cache(out)
 
