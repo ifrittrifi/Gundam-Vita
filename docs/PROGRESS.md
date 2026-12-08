@@ -261,3 +261,10 @@ Status: lolos cek sintaks; belum di-build.
 
 ## surface_sync dikunci hidup
 - Kunci surface_sync dihapus dari config.ini; compat.cpp memaksa disable_surface_sync=false. Baris lama di config pengguna diabaikan.
+
+## Pemangkasan pemborosan (log 7c57d03c)
+- `[vk-tex]` (160 baris, baca memori per sinkronisasi tekstur) dimatikan; `[vk-up]` (24 berkas TGA ke SD, lonjakan 848 ms di swap 1668) dimatikan.
+- Pipeline cache: lonjakan 150-170 ms tepat setelah "Saving pipeline cache" (swap 2944, 3806, 4460). Isi berkas kini dirakit di thread swap tetapi ditulis ke SD di thread latar (saat keluar tetap sinkron).
+- Lonjakan 270-850 ms lain terjadi saat pemuatan stage/movie (draw<=3); itu pemuatan aset, belum dipangkas.
+- Battle: GPU 8-9.5 ms/frame, thread renderer 12-14 ms, frame 33.8 ms (batas 30 fps game): render bukan penghambat.
+- Crash di akhir log: stage berikut memuat m2c_rts_ai_04_01_01.suprx yang belum disediakan ("HLE belum ada: ... 0xD02369D4"); bukan bug render. Perlu ELF modul itu di dump/.

@@ -133,6 +133,71 @@ def add_config_log(out):
           "            for (char *q = line; *q; q++) { if (*q >= 'A' && *q <= 'Z') *q += 32; else if (*q == ':') *q = '='; else if (*q == '\\\"' || *q == '\\'') *q = ' '; }   /* huruf besar, titik dua, tanda kutip */\n")
 
 
+def trim_waste(out):
+    """Pemangkasan pemborosan: diagnostik warisan Senran dimatikan, dan penulisan pipeline cache ke SD tidak lagi menahan thread swap."""
+    rend = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src")
+    # [vk-tex]: 160 baris log + pembacaan memori per sinkronisasi tekstur
+    exact(os.path.join(rend, "vulkan", "texture.cpp"), "        if (logged < 160) {", "        if (false && logged < 160) {")
+    # [vk-up]: menulis 24 berkas TGA ke SD (lonjakan 848 ms terukur)
+    exact(os.path.join(rend, "texture", "cache.cpp"), "    if (count >= 24)\n        return;", "    return;   // Gundam: tanpa dump TGA")
+    # pipeline cache: data diambil di thread swap, tetapi berkas ditulis di thread latar (lonjakan 150-170 ms terukur)
+    pc = os.path.join(rend, "vulkan", "pipeline_cache.cpp")
+    exact(pc, "void PipelineCache::save_pipeline_cache() {", "bool senran_async_pipeline_save = false;\n\nvoid PipelineCache::save_pipeline_cache() {")
+    exact(pc, """    std::ofstream pipeline_cache_file(path, std::ios::out | std::ios::binary | std::ios::trunc);
+    if (!pipeline_cache_file.is_open())
+        return;
+
+    LOG_INFO("Saving pipeline cache...");
+
+    // first save the hashes of all pipelines
+    auto write_integer = [&]<typename T>(T val) {
+        pipeline_cache_file.write(reinterpret_cast<const char *>(&val), sizeof(T));
+    };
+    write_integer(pipeline_cache_magic);
+    write_integer(pipelines.size());
+    for (auto &[hash, _] : pipelines) {
+        write_integer(hash);
+    }
+
+    // then save the cache
+    pipeline_cache_file.write(reinterpret_cast<const char *>(pipeline_data.data()), pipeline_data.size());
+    pipeline_cache_file.close();
+    LOG_INFO("Pipeline cache saved");
+""", """    LOG_INFO("Saving pipeline cache...");
+
+    // seluruh isi berkas dirakit di sini (cepat); penulisan ke SD dilakukan di thread latar saat dipanggil dari swap
+    std::vector<uint8_t> blob;
+    auto write_integer = [&]<typename T>(T val) {
+        const uint8_t *b = reinterpret_cast<const uint8_t *>(&val);
+        blob.insert(blob.end(), b, b + sizeof(T));
+    };
+    blob.reserve(pipeline_data.size() + 16 + pipelines.size() * sizeof(uint64_t));
+    write_integer(pipeline_cache_magic);
+    write_integer(pipelines.size());
+    for (auto &[hash, _] : pipelines) {
+        write_integer(hash);
+    }
+    blob.insert(blob.end(), pipeline_data.begin(), pipeline_data.end());
+
+    auto write_file = [path, blob = std::move(blob)]() {
+        std::ofstream pipeline_cache_file(path, std::ios::out | std::ios::binary | std::ios::trunc);
+        if (!pipeline_cache_file.is_open())
+            return;
+        pipeline_cache_file.write(reinterpret_cast<const char *>(blob.data()), blob.size());
+        pipeline_cache_file.close();
+        LOG_INFO("Pipeline cache saved");
+    };
+    if (senran_async_pipeline_save)
+        std::thread(std::move(write_file)).detach();
+    else
+        write_file();
+""")
+    rn = os.path.join(rend, "vulkan", "renderer.cpp")
+    exact(rn, "void VKState::swap_window() {\n", "extern bool senran_async_pipeline_save;\n\nvoid VKState::swap_window() {\n")
+    exact(rn, "        pipeline_cache.save_pipeline_cache();\n\n        pipeline_cache.next_pipeline_cache_save",
+          "        senran_async_pipeline_save = true;\n        pipeline_cache.save_pipeline_cache();\n        senran_async_pipeline_save = false;\n\n        pipeline_cache.next_pipeline_cache_save")
+
+
 def add_surface_sync(out):
     """Surface sync tanpa pemetaan memori/proteksi halaman (selalu hidup, bukan pilihan config): tiap scene yang menulis target
     linear disalin dari GPU ke buffer sementara, lalu ke memori game (jalur copy_buffer milik U8U8U8/U4U4U4U4 dipakai untuk semua format)."""
@@ -285,6 +350,7 @@ def main(ref, out, link):
     add_surface_sync(out)
     add_config_log(out)
     lock_surface_sync(out)
+    trim_waste(out)
     move_shaders(out)
     load_shader_cache(out)
 
