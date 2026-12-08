@@ -244,3 +244,8 @@ Status: lolos cek sintaks; belum di-build.
 - Config terbaca benar (`surface_sync=true`); tetapi tidak ada baris `[sync]` sama sekali, jadi salinan ke memori game belum pernah jalan.
 - `[cari]` menunjukkan satu vtable (814e8d54): f40=81071417, f44=8107148b; keduanya pembungkus tipis ke 8107215E / 81072474 (sudah dijejak, selesai normal).
 - Ditambah log `[sync] panggilan N: tanpa-target / tidak-perlu / mprotect` di perform_surface_sync untuk melihat di mana jalur terputus.
+
+## Penyebab sync tidak menyalin (log f753ea1b)
+- `[sync] panggilan` muncul (perform_surface_sync dipanggil, target ada, mprotect=0), tetapi `disalin` tidak pernah: permintaan FenceWait/PostSurfaceSync hanya dikirim di dalam `if (enable_memory_mapping)` dan thread penunggu fence hanya dibuat saat pemetaan memori aktif. Jadi hasil GPU tidak pernah disalin.
+- Perbaikan: thread penunggu dibuat juga bila `surface_sync` aktif tanpa pemetaan (creation.cpp), dan permintaan dikirim di luar blok pemetaan (context.cpp).
+- Catatan: di log ini draw badan sempat bertahan >50 flip (1663-1720) berbeda dari sebelumnya yang 1-3 flip; belum bisa dipastikan penyebabnya.

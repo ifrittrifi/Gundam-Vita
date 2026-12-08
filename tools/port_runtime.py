@@ -205,6 +205,13 @@ def add_surface_sync(out):
         return nullptr;
 
     VKContext *context""")
+    # tanpa pemetaan memori thread penunggu fence tidak ada dan permintaan sync tidak pernah dikirim: aktifkan keduanya
+    exact(os.path.join(vk, "creation.cpp"), "    } else {\n        // these are not needed when using memory mapping\n",
+          "    } else {\n        if (!state.disable_surface_sync && !state.gpu_request_wait_thread.joinable())\n            state.gpu_request_wait_thread = std::thread(&VKState::wait_thread_function, &state, std::cref(mem));\n        // these are not needed when using memory mapping\n")
+    exact(os.path.join(vk, "context.cpp"), "    if (state.features.enable_memory_mapping) {\n        // send it to the wait queue",
+          "    if (!state.features.enable_memory_mapping && !state.disable_surface_sync && surface_info && surface_info->need_post_surface_sync) {\n"
+          "        state.request_queue.push(FenceWaitRequest{ fence });\n        state.request_queue.push(PostSurfaceSyncRequest{ surface_info });\n    }\n\n"
+          "    if (state.features.enable_memory_mapping) {\n        // send it to the wait queue")
     exact(os.path.join(vk, "context.cpp"), "    if (state.features.enable_memory_mapping && !state.disable_surface_sync && submit)",
           "    if (!state.disable_surface_sync && submit)")
     exact(os.path.join(vk, "renderer.cpp"), "    pipeline_cache.init(support_rasterized_order_access);\n",
