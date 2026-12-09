@@ -290,4 +290,4 @@ Status: lolos cek sintaks; belum di-build.
 
 ## Semua 247 modul m2c aktif
 - tools/ci/m2c_aktif.txt = `m2c_*`. Perkiraan: 1,8 GB C; build pertama berjam-jam (belum terukur di CI).
-- gundam-nro_no_cache.yml: timeout 360 menit dan CC_BUDGET=17400 detik; bila waktu habis, kompilasi berhenti rapi, cache disimpan, skrip keluar "BELUM SELESAI" tanpa link; jalankan lagi untuk melanjutkan.
+- gundam-nro_no_cache.yml: timeout 300 menit (5 jam) dan CC_BUDGET=15300 detik; bila waktu habis, kompilasi berhenti rapi, cache disimpan, skrip keluar "BELUM SELESAI" tanpa link; jalankan lagi untuk melanjutkan.

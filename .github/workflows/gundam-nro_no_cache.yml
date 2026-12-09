@@ -9,7 +9,7 @@ permissions:
 jobs:
   nro:
     runs-on: ubuntu-24.04
-    timeout-minutes: 360
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - name: Cek dump
@@ -44,7 +44,7 @@ jobs:
         if: steps.dump.outputs.ada
         run: |
           mkdir -p "$RUNNER_TEMP/objcache"
-          docker run --rm -e MESA_SDK=/mesa-sdk -e CC_CACHE=/objcache -e CC_BUDGET=17400 -v "$RUNNER_TEMP/objcache:/objcache" -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/work:/work" \
+          docker run --rm -e MESA_SDK=/mesa-sdk -e CC_CACHE=/objcache -e CC_BUDGET=15300 -v "$RUNNER_TEMP/objcache:/objcache" -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/work:/work" \
             devkitpro/devkita64:latest sh /work/rt/TOOLS/ci/switch_compile_check.sh /work/gen /work/out
       - name: Simpan cache objek
         if: always() && steps.dump.outputs.ada
