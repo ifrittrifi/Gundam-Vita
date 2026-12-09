@@ -324,3 +324,6 @@ Status: lolos cek sintaks; belum di-build.
 
 ## ELF ai dan mot dihapus dari dump/elf
 - dump/elf hanya berisi 75 m2c_rts_ai_*. Eboot memiliki 241 impor ke pustaka bernama m2c_* (tiap modul satu ekspor NID 3F512C21); nama modul tidak tertanam di kode port, tabel modul dibentuk dari ELF yang ada. Panggilan ke modul yang tidak ada dulu memanggil hle_missing (abort); kini rt_host.c mencatat `[m2c] modul X tidak ada` sekali dan mengembalikan 0 (add_m2c_missing_stub). Perilaku game saat menerima 0 belum diketahui.
+
+## Kembali ke keadaan sebelum ai dan mot
+Penahan panggilan modul m2c yang tidak ada (add_m2c_missing_stub) dicabut. Daftar modul hanya dari ELF di dump/elf (75 m2c_rts_ai_*); tidak ada kode khusus ai/mot. Rebase alamat tetap dipakai karena 75 modul rts sama-sama berbasis 0x81000000. Belum di-build.

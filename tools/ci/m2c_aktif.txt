@@ -1,3 +1,3 @@
-# Modul m2c yang ikut direkompilasi untuk gundam-nro_no_cache.yml (folder dump/): semua, termasuk mot.
+# Modul m2c yang ikut direkompilasi: semua ELF di dump/elf (sekarang hanya m2c_rts_ai_*).
 # Satu pola per baris, boleh pakai *; awalan ! = kecualikan.
 m2c_*
