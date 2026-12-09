@@ -24,3 +24,45 @@ void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
         }
     if (!logged) { logged = 1; fprintf(stderr, "[cheat] data0000.bin: unlock_all_gundam=%d unlock_all_stage=%d dipasang di memori (berkas SD tidak diubah)\n", unit, stage); }
 }
+
+/* ---- boost tanpa batas (config unlimited_boost): gauge boost pemain = u32 di struct bertanda tangan tetap (dump 3 titik: 10000 penuh, 4620 setengah, 0 kosong).
+   Alamat struct ada di heap game dan berubah tiap battle, jadi dicari oleh thread latar tiap 2 detik selama alamat yang tersimpan tidak lagi cocok;
+   nilainya diisi ulang ke 10000 di setiap frame. Struct ditemukan 2 salinan (0x9296b9a0 dan 0x964809f0 di dump). */
+#include <pthread.h>
+#include <unistd.h>
+static volatile uint32_t gb_addr[8];
+static volatile int gb_count;
+static int gb_sig(uint32_t a) {
+    const uint32_t *w = (const uint32_t *)(MEM + a);
+    return w[0] <= 10000u && w[2] == 0x40258200u && w[4] == 0x3f666666u && w[5] == 0x3f800000u
+        && w[7] == 0x3c003300u && w[9] == 0x3c00bb00u && w[11] == 0x24000100u;
+}
+static void *gb_thread(void *arg) {
+    (void)arg;
+    for (;;) {
+        sleep(2);
+        int ok = gb_count > 0;
+        for (int i = 0; i < gb_count && ok; i++) if (!gb_sig(gb_addr[i])) ok = 0;
+        if (ok) continue;
+        uint32_t found[8]; int n = 0;
+        for (uint32_t a = 0x90000000u; a < 0xA0000000u && n < 8; a += 16) {
+            const uint32_t *w = (const uint32_t *)(MEM + a);
+            if (w[2] == 0x40258200u && gb_sig(a)) found[n++] = a;
+        }
+        for (int i = 0; i < n; i++) gb_addr[i] = found[i];
+        gb_count = n;
+    }
+    return NULL;
+}
+void switch_boost_tick(void) {
+    static int on = -1;
+    if (on < 0) {
+        on = switch_config("unlimited_boost") != 0;
+        if (on) { pthread_t t; pthread_create(&t, NULL, gb_thread, NULL); pthread_detach(t); }
+    }
+    if (!on) return;
+    for (int i = 0; i < gb_count; i++) {
+        uint32_t a = gb_addr[i];
+        if (gb_sig(a)) { uint32_t *w = (uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
+    }
+}

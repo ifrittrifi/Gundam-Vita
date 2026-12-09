@@ -365,12 +365,16 @@ def add_unlock_cheat(out):
           "    c->r[0] = n < 0 ? sce_errno(errno) : (uint32_t)n;\n")
     with open(os.path.join(tools, "hle_gundam_cheat.inc"), encoding="utf-8") as inc, open(io, "a", encoding="utf-8") as f:
         f.write(inc.read())
+    screen = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "screen_renderer.cpp")   # boost tanpa batas: dipanggil tiap frame
+    exact(screen, "void ScreenRenderer::swap_window() {\n", 'extern "C" void switch_boost_tick(void);   // hle_io.c\n\nvoid ScreenRenderer::swap_window() {\n')
+    exact(screen, "    senran_perf::swap_tick();\n", "    senran_perf::swap_tick();\n    switch_boost_tick();\n")
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     exact(sw, "enum { DISPLAY, PERFORMANCE, DIAGNOSTICS, GROUP_COUNT };", "enum { DISPLAY, PERFORMANCE, CHEAT, DIAGNOSTICS, GROUP_COUNT };")
     exact(sw, '"PERFORMANCE", "DIAGNOSTICS (biarkan false saat bermain biasa)"', '"PERFORMANCE", "CHEAT (hanya di memori; berkas save tidak berubah sampai kamu menyimpan game)", "DIAGNOSTICS (biarkan false saat bermain biasa)"')
     exact(sw, '    { "profil_pc", 0, DIAGNOSTICS,',
           '    { "unlock_all_gundam", 0, CHEAT, "true = semua Gundam (256 slot unit) tersedia, hanya di memori" },\n'
-          '    { "unlock_all_stage", 0, CHEAT, "true = semua misi clear dengan 3 bintang (256 slot), hanya di memori" },\n'
+          '    { "unlock_all_stage", 0, CHEAT, "true = misi yang masih terkunci jadi terbuka (status 5); misi clear dan bintang tidak disentuh, hanya di memori" },\n'
+          '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
 
