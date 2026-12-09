@@ -291,3 +291,9 @@ Status: lolos cek sintaks; belum di-build.
 ## Semua 247 modul m2c aktif
 - tools/ci/m2c_aktif.txt = `m2c_*`. Perkiraan: 1,8 GB C; build pertama berjam-jam (belum terukur di CI).
 - gundam-nro_no_cache.yml: timeout 600 menit (GitHub membatasi runner hosted 360 menit) dan CC_BUDGET=19200 detik (320 menit); bila waktu habis, kompilasi berhenti rapi, cache disimpan, skrip keluar "BELUM SELESAI" tanpa link; jalankan lagi untuk melanjutkan.
+
+## Cheat buka-kunci (di memori)
+- Referensi: save Vita3K lanjut (29036d69) vs save Switch baru (eafd623a); ukuran sama 566884 B, 1198 byte beda, tanpa checksum yang berubah.
+- Temuan: 255 record stage x 0x45 B mulai 0x4EA1 (byte flag 05 awal -> 07 di save lanjut) dan 36 flag bab di 0x0-0xC, 0x104-0x10F, 0x168-0x172.
+- hle_io.c (patch add_unlock_cheat, tools/hle_gundam_cheat.inc): setelah data0000.bin dibaca ke memori game (sceIoRead/Pread), flag di atas dipatch di buffer memori; berkas SD tidak diubah, baru tertulis bila pemain menyimpan.
+- config.ini grup CHEAT: unlock_stage, unlock_bab (default false). Flag Mobile Suit / pilot belum teridentifikasi dari dua save ini.

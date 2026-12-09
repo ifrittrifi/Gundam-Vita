@@ -344,6 +344,36 @@ if [ -s "$B/skipped.txt" ]; then
 fi""")
 
 
+def add_unlock_cheat(out):
+    """Cheat buka-kunci di memori (config: unlock_stage, unlock_bab): isi data0000.bin dipatch sesudah dibaca ke memori game."""
+    tools = os.path.dirname(os.path.abspath(__file__))
+    io = os.path.join(out, "TOOLS", "recomp", "hle", "hle_io.c")
+    exact(io, "#define MAX_FD 256\nstatic int fds[MAX_FD];\n",
+          "#define MAX_FD 256\nstatic int fds[MAX_FD];\nstatic unsigned char savefd[MAX_FD];   /* 1 = fd data0000.bin di savedata0 */\nvoid gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n);\n")
+    exact(io, "    for (int i = 1; i < MAX_FD; i++) if (!fds[i]) { fds[i] = fd + 1; c->r[0] = 0x10000u + (uint32_t)i; return; }",
+          "    for (int i = 1; i < MAX_FD; i++) if (!fds[i]) {\n        fds[i] = fd + 1; c->r[0] = 0x10000u + (uint32_t)i;\n"
+          "        savefd[i] = (strstr(p, \"data0000.bin\") != NULL && !(conv_flags(c->r[1]) & (O_WRONLY | O_CREAT | O_TRUNC))); return; }")
+    exact(io, "close(fd); fds[c->r[0] - 0x10000u] = 0; c->r[0] = 0; }", "close(fd); savefd[c->r[0] - 0x10000u] = 0; fds[c->r[0] - 0x10000u] = 0; c->r[0] = 0; }")
+    exact(io, "    ssize_t n = guest_read(fd, MEM + c->r[1], c->r[2], -1); c->r[0] = n < 0 ? sce_errno(errno) : (uint32_t)n;\n",
+          "    uint32_t gi = c->r[0] - 0x10000u; off_t cur = savefd[gi] ? lseek(fd, 0, SEEK_CUR) : 0;\n"
+          "    ssize_t n = guest_read(fd, MEM + c->r[1], c->r[2], -1);\n"
+          "    if (n > 0 && savefd[gi]) gundam_cheat_apply(MEM + c->r[1], (uint64_t)cur, (size_t)n);\n"
+          "    c->r[0] = n < 0 ? sce_errno(errno) : (uint32_t)n;\n")
+    exact(io, "    ssize_t n = guest_read(fd, MEM + c->r[1], c->r[2], (long long)off); c->r[0] = n < 0 ? sce_errno(errno) : (uint32_t)n;\n",
+          "    ssize_t n = guest_read(fd, MEM + c->r[1], c->r[2], (long long)off);\n"
+          "    if (n > 0 && savefd[c->r[0] - 0x10000u]) gundam_cheat_apply(MEM + c->r[1], off, (size_t)n);\n"
+          "    c->r[0] = n < 0 ? sce_errno(errno) : (uint32_t)n;\n")
+    with open(os.path.join(tools, "hle_gundam_cheat.inc"), encoding="utf-8") as inc, open(io, "a", encoding="utf-8") as f:
+        f.write(inc.read())
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    exact(sw, "enum { DISPLAY, PERFORMANCE, DIAGNOSTICS, GROUP_COUNT };", "enum { DISPLAY, PERFORMANCE, CHEAT, DIAGNOSTICS, GROUP_COUNT };")
+    exact(sw, '"PERFORMANCE", "DIAGNOSTICS (biarkan false saat bermain biasa)"', '"PERFORMANCE", "CHEAT (hanya di memori; berkas save tidak berubah sampai kamu menyimpan game)", "DIAGNOSTICS (biarkan false saat bermain biasa)"')
+    exact(sw, '    { "profil_pc", 0, DIAGNOSTICS,',
+          '    { "unlock_stage", 0, CHEAT, "true = semua stage/misi terbuka dan selesai (255 record) di memori" },\n'
+          '    { "unlock_bab", 0, CHEAT, "true = flag bab/seri awal terbuka di memori (36 flag awal save)" },\n'
+          '    { "profil_pc", 0, DIAGNOSTICS,')
+
+
 def move_shaders(out):
     """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
@@ -464,6 +494,7 @@ def main(ref, out, link):
         f.write(inc.read())
 
     add_m2c_rebase(out)
+    add_unlock_cheat(out)
     add_obj_cache(out)
     add_surface_sync(out)
     add_config_log(out)
