@@ -9,7 +9,7 @@ static void gc_set(uint8_t *buf, uint64_t off, size_t n, uint64_t pos, uint8_t v
 }
 void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     static int logged;
-    int unit = switch_config("unlock_unit"), stage = switch_config("unlock_stage");
+    int unit = switch_config("unlock_all_gundam"), stage = switch_config("unlock_all_stage");
     if (!unit && !stage) return;
     if (unit)
         for (uint32_t id = 0; id < 256; id++) gc_set(buf, off, n, 0x25Cu + 0x4Cu * id, 2);
@@ -19,5 +19,5 @@ void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
             gc_set(buf, off, n, b, 7);
             for (uint32_t s = 2; s <= 4; s++) gc_set(buf, off, n, b + s, 2);
         }
-    if (!logged) { logged = 1; fprintf(stderr, "[cheat] data0000.bin: unlock_unit=%d unlock_stage=%d dipasang di memori (berkas SD tidak diubah)\n", unit, stage); }
+    if (!logged) { logged = 1; fprintf(stderr, "[cheat] data0000.bin: unlock_all_gundam=%d unlock_all_stage=%d dipasang di memori (berkas SD tidak diubah)\n", unit, stage); }
 }

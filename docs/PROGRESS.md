@@ -296,4 +296,4 @@ Status: lolos cek sintaks; belum di-build.
 - Peta save dari pengguna: docs/PCSE00915_save_map.txt (unit 0x25C+id*0x4C, misi 0x4E5C+id*0x45). Offset pertama saya sebelumnya (0x4EA1) meleset satu slot dan ikut menimpa byte versi header; diganti.
 - Temuan: 255 record stage x 0x45 B mulai 0x4EA1 (byte flag 05 awal -> 07 di save lanjut) dan 36 flag bab di 0x0-0xC, 0x104-0x10F, 0x168-0x172.
 - hle_io.c (patch add_unlock_cheat, tools/hle_gundam_cheat.inc): setelah data0000.bin dibaca ke memori game (sceIoRead/Pread), flag di atas dipatch di buffer memori; berkas SD tidak diubah, baru tertulis bila pemain menyimpan.
-- config.ini grup CHEAT: unlock_unit (256 unit status 2), unlock_stage (256 misi status 7, bintang 2); default false.
+- config.ini grup CHEAT: unlock_all_gundam (256 unit status 2), unlock_all_stage (256 misi status 7, bintang 2); default false.
