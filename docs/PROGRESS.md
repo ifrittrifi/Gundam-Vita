@@ -354,3 +354,6 @@ r8=0x90440000 (blok pool allocator game), kepala free-list di [r8+8] bernilai 0x
 
 ## Cheat disesuaikan dengan save lengkap
 Log 66c9385e (cheat mati) melewati awal stage tanpa crash (165 draw/frame, 27 fps); cheat tersangka. Save Vita lengkap hanya punya 18 unit berstatus 2 (id <= 107) dan 254 misi berstatus 7 (slot 0 = 0, slot 55 = 15). Cheat lama menandai 256 unit dan semua 256 misi. Kini unit hanya id 0..107 dan misi id 1..255 kecuali 55. Belum di-build.
+
+## Cheat unlock_all_stage dipersempit
+Log c26dd7ae: dengan unlock_all_stage=true (unit mati) stage bab 5 01dublin tetap crash di f_81021D08; dengan kedua cheat mati normal (dikonfirmasi pengguna). Cheat kini hanya mengubah misi berstatus 0..4 menjadi 5 (terbuka); misi clear, nilai khusus dan bintang tidak disentuh. Belum di-build, belum diuji di konsol.
