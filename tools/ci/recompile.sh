@@ -10,7 +10,9 @@ mkdir -p "$W/gen"
 python3 "$R/tools/patch_armrecomp.py" "$REF/TOOLS/recomp" "$W/tools"
 # urutan = urutan module_start; eboot terakhir
 # modul m2c_*.elf boleh di dump/elf/ (baru) atau langsung di dump/ (lama)
-ELFDIR=$DUMP; [ -d "$DUMP/elf" ] && ELFDIR=$DUMP/elf
+# semua m2c_*.elf di bawah folder dump (boleh berada di subfolder, mis. dump2/50ai/unit/prx) dikumpulkan ke satu folder datar
+ELFDIR=$W/m2c_src; mkdir -p "$ELFDIR"
+find "$DUMP" -name 'm2c_*.elf' -exec ln -sf {} "$ELFDIR/" \;
 M2C=$(cd "$ELFDIR" && ls m2c_*.elf | sed 's/\.elf$//')
 # hanya modul yang tercantum di m2c_aktif.txt yang direkompilasi (alamat dasar tiap modul tetap, tidak bergantung pilihan)
 if [ -f "$R/tools/ci/m2c_aktif.txt" ]; then
@@ -24,7 +26,7 @@ if [ -f "$R/tools/ci/m2c_aktif.txt" ]; then
 fi
 # modul m2c semuanya berbasis 0x81000000: beri alamat unik (0x82000000 ke atas); pemuat runtime melakukan hal yang sama
 python3 -I "$R/tools/m2c_rebase.py" "$ELFDIR" "$W/rb"
-elf_of() { case $1 in m2c_*) echo "$W/rb/$1.elf" ;; *) echo "$DUMP/$1.elf" ;; esac; }
+elf_of() { case $1 in m2c_*) echo "$W/rb/$1.elf" ;; *) if [ -f "$DUMP/$1.elf" ]; then echo "$DUMP/$1.elf"; else echo "$R/dump/$1.elf"; fi ;; esac; }
 MODS="libc libfiber libult libfios2 libSceJson libhttp adhoc_matching $M2C eboot"
 ARGS=""
 for m in $MODS; do

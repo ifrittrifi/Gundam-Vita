@@ -297,3 +297,8 @@ Status: lolos cek sintaks; belum di-build.
 - Temuan: 255 record stage x 0x45 B mulai 0x4EA1 (byte flag 05 awal -> 07 di save lanjut) dan 36 flag bab di 0x0-0xC, 0x104-0x10F, 0x168-0x172.
 - hle_io.c (patch add_unlock_cheat, tools/hle_gundam_cheat.inc): setelah data0000.bin dibaca ke memori game (sceIoRead/Pread), flag di atas dipatch di buffer memori; berkas SD tidak diubah, baru tertulis bila pemain menyimpan.
 - config.ini grup CHEAT: unlock_all_gundam (256 unit status 2), unlock_all_stage (256 misi status 7, bintang 2); default false.
+
+## gundam-nro-no-cache-2.yml (dump2)
+- Workflow kedua dengan cache terpisah (obj2-): m2c diambil dari dump2/ (zip PCSE00915dump2: 50ai/unit/prx 86 ai + 50ai/rts/prx 75 rts, isinya identik dengan dump/elf); eboot dan pustaka tetap dari dump/.
+- recompile.sh sekarang mengumpulkan m2c_*.elf secara rekursif dari folder dump yang diberikan (subfolder boleh) dan jatuh ke dump/ bila eboot/pustaka tidak ada di folder itu. Uji lokal dump2: 161 modul terhubung.
+- dump2 tidak memuat modul mot, jadi hanya 161 modul (ai + rts) yang direkompilasi.
