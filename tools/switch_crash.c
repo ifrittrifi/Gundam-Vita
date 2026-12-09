@@ -147,6 +147,14 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
         if (g && !((u64)(uintptr_t)g & 3) && readable((u64)(uintptr_t)g, 64)) {
             put("[guest] register:\n");
             for (int i = 0; i < 16; i++) { field(" r", (u64)i); field("=", g[i]); if (i % 4 == 3) put("\n"); }
+            /* isi memori guest di tempat tiap register menunjuk (alamat 0x80000000-0xBFFFFFFF): 8 kata mulai dari alamat itu */
+            for (int i = 0; i < 13; i++) {
+                const u32 a = g[i];
+                if (a < 0x80000000u || a >= 0xBFFFFFE0u || (a & 3) || !readable((u64)(uintptr_t)MEM + a, 32)) continue;
+                field("[guest] [r", (u64)i); field("]=", a); put(":");
+                for (int k = 0; k < 8; k++) field(" ", ((const u32 *)(MEM + a))[k]);
+                put("\n");
+            }
             const u32 sp = g[13];
             if (sp >= 0x1000 && !(sp & 3) && readable((u64)(uintptr_t)MEM + sp, 64)) {
                 put("[guest] stack:");

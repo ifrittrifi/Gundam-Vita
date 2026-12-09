@@ -348,3 +348,6 @@ Atas permintaan pengguna. Panggilan ke modul m2c yang tidak ada kembali abort ("
 
 ## Crash.txt memuat register guest
 Saat crash, switch_crash.c kini mencatat [guest] register (r0..r15) dan 16 kata stack guest dari rt_current_cpu(), agar pointer guest yang 0 terlihat. Dipicu log 910d3ba4: akses alamat guest 0x18 di f_81021D08 (eboot) pada stage 01-16-03, build memuat semua 247 modul. Belum di-build.
+
+## Analisis crash f_81021D08 (log 3165b745)
+r8=0x90440000 (blok pool allocator game), kepala free-list di [r8+8] bernilai 0x18 lalu dibaca [0x18] -> NULL deref. Crash selalu sesaat setelah *_event.tbb dibaca di awal stage, dengan atau tanpa modul ai/mot. crash.txt kini juga mencatat 8 kata memori guest di tiap register yang menunjuk 0x80000000-0xBFFFFFFF. Belum di-build.
