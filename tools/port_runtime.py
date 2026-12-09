@@ -408,19 +408,6 @@ def add_mem_dump(out):
           "            if (combo && !held) switch_memdump(frame_no);\n            held = combo;\n        }\n    }\n")
 
 
-def add_m2c_missing_stub(out):
-    """Modul m2c_ai_*/m2c_mot_* tidak dibangun, tetapi eboot punya 241 impor ke pustaka bernama m2c_*. Panggilan ke modul yang
-    tidak ada tidak lagi abort (HLE belum ada): dicatat sekali per modul lalu mengembalikan 0."""
-    rt = os.path.join(out, "TOOLS", "recomp", "rt_host.c")
-    exact(rt, '    (void)c; fprintf(stderr, "HLE belum ada: %s %s (0x%08X)\\n", lib, name, nid); abort();\n',
-          '    if (!strncmp(lib, "m2c_", 4)) {   /* modul unit tidak ada di build ini */\n'
-          '        static const char *seen[512]; static int n_seen;\n'
-          '        int known = 0; for (int i = 0; i < n_seen; i++) if (!strcmp(seen[i], lib)) known = 1;\n'
-          '        if (!known && n_seen < 512) { seen[n_seen++] = lib; fprintf(stderr, "[m2c] modul %s tidak ada di build ini; panggilan %s mengembalikan 0\\n", lib, name); }\n'
-          '        c->r[0] = 0; return;\n    }\n'
-          '    fprintf(stderr, "HLE belum ada: %s %s (0x%08X)\\n", lib, name, nid); abort();\n')
-
-
 def move_shaders(out):
     """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
@@ -542,7 +529,6 @@ def main(ref, out, link):
         f.write(inc.read())
 
     add_m2c_rebase(out)
-    add_m2c_missing_stub(out)
     add_unlock_cheat(out)
     add_mem_report(out)
     add_mem_dump(out)

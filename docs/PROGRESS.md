@@ -342,3 +342,6 @@ Log 1fab0db6: stage 02-01-01 memuat mot/ai untuk 01rx78, 08czak, 70zako_05zak2 l
 
 ## Enam modul ai/mot dihapus lagi
 Atas permintaan pengguna: m2c_ai_* dan m2c_mot_* dihapus lagi dari dump/elf (tinggal 75 rts). Penahan modul m2c tetap terpasang. Belum di-build.
+
+## Penahan modul m2c dicabut lagi
+Atas permintaan pengguna. Panggilan ke modul m2c yang tidak ada kembali abort ("HLE belum ada"). Belum di-build.
