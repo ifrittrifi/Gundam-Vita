@@ -268,3 +268,8 @@ Status: lolos cek sintaks; belum di-build.
 - Lonjakan 270-850 ms lain terjadi saat pemuatan stage/movie (draw<=3); itu pemuatan aset, belum dipangkas.
 - Battle: GPU 8-9.5 ms/frame, thread renderer 12-14 ms, frame 33.8 ms (batas 30 fps game): render bukan penghambat.
 - Crash di akhir log: stage berikut memuat m2c_rts_ai_04_01_01.suprx yang belum disediakan ("HLE belum ada: ... 0xD02369D4"); bukan bug render. Perlu ELF modul itu di dump/.
+
+## Modul m2c di subfolder elf
+- recompile.sh membaca m2c_*.elf dari dump/elf/ bila ada (cadangan: dump/). Runtime memuat modul m2c dari <aset game>/elf/ (Gundam-Switch/PCSE00915/elf), cadangan <aset game>/.
+- Zip 850a37fb (247 ELF) diperiksa: SEMUA masih terenkripsi (isi segmen acak, 78 berkas bahkan header program nol), hasil vita-unmake-fself pada SELF NPDRM. Tidak dimasukkan ke repo dan tidak dipakai untuk menggantikan 7 modul dump yang sudah terdekripsi (isinya berbeda; yang di dump valid dan sudah boot).
+- Hal berikut yang perlu diselesaikan saat ELF terdekripsi ada: semua modul berbasis vaddr 0x81000000 (sama dengan eboot), jadi perlu rencana alamat unik per modul sebelum direkompilasi.

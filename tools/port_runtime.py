@@ -290,6 +290,14 @@ def main(ref, out, link):
     patch(os.path.join(compat, "src", "compat.cpp"), {"PCSE00787": "PCSE00915", "Senran-Switch": "Gundam-Switch"})
     patch(os.path.join(compat, "include", "io", "state.h"), {"PCSE00787": "PCSE00915"})
     patch(os.path.join(out, "TOOLS", "recomp", "main_boot.c"), {"PCSE00787": "PCSE00915"})
+    # modul m2c_*.elf dibaca dari <aset game>/elf/ (cadangan: langsung di <aset game>/)
+    exact(os.path.join(out, "TOOLS", "recomp", "main_boot.c"),
+          '        char p[1024]; snprintf(p, sizeof p, "%s/%s", vd, recomp_modules[i].image);\n',
+          '        char p[1024]; snprintf(p, sizeof p, "%s/%s", vd, recomp_modules[i].image);\n'
+          '        if (!strncmp(recomp_modules[i].image, "m2c_", 4)) {\n'
+          '            char q[1024]; snprintf(q, sizeof q, "%s/elf/%s", vd, recomp_modules[i].image);\n'
+          '            FILE *t = fopen(q, "rb"); if (t) { fclose(t); memcpy(p, q, sizeof p); }\n'
+          '        }\n')
 
     patch(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"),
           {"Senran Kagura: Estival Versus": "Mobile Suit Gundam: Extreme VS Force", "SenranEV-Vita": "Gundam-Vita",

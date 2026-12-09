@@ -9,12 +9,15 @@ REF=$R/vendor/senran
 mkdir -p "$W/gen"
 python3 "$R/tools/patch_armrecomp.py" "$REF/TOOLS/recomp" "$W/tools"
 # urutan = urutan module_start; eboot terakhir
-M2C=$(cd "$DUMP" && ls m2c_*.elf | sed 's/\.elf$//')
+# modul m2c_*.elf boleh di dump/elf/ (baru) atau langsung di dump/ (lama)
+ELFDIR=$DUMP; [ -d "$DUMP/elf" ] && ELFDIR=$DUMP/elf
+M2C=$(cd "$ELFDIR" && ls m2c_*.elf | sed 's/\.elf$//')
+elf_of() { case $1 in m2c_*) [ -f "$ELFDIR/$1.elf" ] && echo "$ELFDIR/$1.elf" || echo "$DUMP/$1.elf" ;; *) echo "$DUMP/$1.elf" ;; esac; }
 MODS="libc libfiber libult libfios2 libSceJson libhttp adhoc_matching $M2C eboot"
 ARGS=""
 for m in $MODS; do
     echo "== $m"
-    python3 "$REF/TOOLS/vita_elf_prep.py" "$DUMP/$m.elf" "$W/w_$m" --nid-db "$REF/THIRD_PARTY/vita-headers/db" > /dev/null
+    python3 "$REF/TOOLS/vita_elf_prep.py" "$(elf_of $m)" "$W/w_$m" --nid-db "$REF/THIRD_PARTY/vita-headers/db" > /dev/null
     stop=""; extra=""; flag=""
     case $m in
         eboot) sed -i 's/^name\tmain$/name\teboot/' "$W/w_$m/module.txt"
