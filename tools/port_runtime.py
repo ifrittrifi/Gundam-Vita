@@ -435,6 +435,7 @@ def main(ref, out, link):
           '        if (!strncmp(recomp_modules[i].image, "m2c_", 4)) {\n'
           '            char q[1024]; snprintf(q, sizeof q, "%s/elf/%s", vd, recomp_modules[i].image);\n'
           '            FILE *t = fopen(q, "rb"); if (t) { fclose(t); memcpy(p, q, sizeof p); }\n'
+          '            else { FILE *u = fopen(p, "rb"); if (u) fclose(u); else fprintf(stderr, "[m2c] ELF tidak ditemukan; taruh di folder: %s/elf/ (nama file: %s)\\n", vd, recomp_modules[i].image); }\n'
           '        }\n')
 
     patch(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"),
