@@ -15,11 +15,12 @@ ELFDIR=$W/m2c_src; mkdir -p "$ELFDIR"
 find "$DUMP" -name 'm2c_*.elf' -exec ln -sf {} "$ELFDIR/" \;
 M2C=$(cd "$ELFDIR" && ls m2c_*.elf | sed 's/\.elf$//')
 # hanya modul yang tercantum di m2c_aktif.txt yang direkompilasi (alamat dasar tiap modul tetap, tidak bergantung pilihan)
-if [ -f "$R/tools/ci/m2c_aktif.txt" ]; then
+LIST=${M2C_AKTIF:-$R/tools/ci/m2c_aktif.txt}; case $LIST in /*) ;; *) LIST=$R/$LIST ;; esac
+if [ -f "$LIST" ]; then
     PICK=""
     for m in $M2C; do
         ok=""
-        for pat in $(grep -v '^#' "$R/tools/ci/m2c_aktif.txt"); do
+        for pat in $(grep -v '^#' "$LIST"); do
             case $pat in
                 !*) case $m in ${pat#!}) ok=""; break ;; esac ;;   # pola dengan awalan ! = kecualikan
                 *) case $m in $pat) ok=1 ;; esac ;;

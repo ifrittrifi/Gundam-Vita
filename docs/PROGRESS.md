@@ -315,3 +315,6 @@ Status: lolos cek sintaks; belum di-build.
 
 ## Tanpa modul mot
 - m2c_aktif.txt: `m2c_*` dan `!m2c_mot_*` (awalan ! = kecualikan). Build dari dump/ = 86 ai + 75 rts, dari dump2/ = 75 rts; tidak ada m2c_mot dalam tabel modul maupun saat boot, jadi m2c_mot_*.elf tidak perlu ada di SD. Uji rekompilasi lokal kedua jalur: sukses.
+
+## Koreksi: pengecualian mot hanya untuk dump2
+- m2c_aktif.txt (dump/) kembali semua modul termasuk mot; tools/ci/m2c_aktif_dump2.txt (m2c_* minus m2c_mot_*) dipakai gundam-nro-no-cache-2.yml lewat env M2C_AKTIF. Pemilihan: dump = 247 modul, dump2 = 75 modul.

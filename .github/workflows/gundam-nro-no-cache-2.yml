@@ -27,6 +27,8 @@ jobs:
           sudo apt-get update && sudo apt-get install -y llvm
       - name: Rekompilasi
         if: steps.dump.outputs.ada
+        env:
+          M2C_AKTIF: tools/ci/m2c_aktif_dump2.txt
         run: sh tools/ci/recompile.sh "$PWD/dump2" "$RUNNER_TEMP/work"
       - name: Versi image devkitA64
         id: image
