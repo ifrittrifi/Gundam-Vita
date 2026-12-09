@@ -336,3 +336,9 @@ gundam-nro.yml tidak lagi memulihkan cache (selalu kompilasi dari awal) tetapi t
 
 ## Penahan modul m2c dikembalikan
 Log build terbaru: game memuat .suprx mot/ai tiap unit di stage (07gunx_01gndx, 60ship, 61ship, 21sdes_03desg, 01gund_08czak, 70zako_05zak2) lalu memanggil impornya; tanpa penahan hle_missing abort ("HLE belum ada: m2c_mot_07gunx_01gndx_1"). Penahan (kembalikan 0 + log sekali) dipasang lagi. Belum di-build.
+
+## Enam modul asli dikembalikan
+Log 1fab0db6: stage 02-01-01 memuat mot/ai untuk 01rx78, 08czak, 70zako_05zak2 lalu abort "HLE belum ada: m2c_mot_01gund_01rx78_1". Keenam ELF itu ada di repo sejak awal dan terkompilasi di build lama yang jalan; dikembalikan ke dump/elf (3 ai + 3 mot). 75 rts tetap. Penahan modul m2c untuk unit lain tetap terpasang. Belum di-build.
+
+## Enam modul ai/mot dihapus lagi
+Atas permintaan pengguna: m2c_ai_* dan m2c_mot_* dihapus lagi dari dump/elf (tinggal 75 rts). Penahan modul m2c tetap terpasang. Belum di-build.
