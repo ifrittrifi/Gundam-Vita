@@ -303,3 +303,6 @@ Status: lolos cek sintaks; belum di-build.
 - recompile.sh sekarang mengumpulkan m2c_*.elf secara rekursif dari folder dump yang diberikan (subfolder boleh) dan jatuh ke dump/ bila eboot/pustaka tidak ada di folder itu. Uji lokal dump2: 161 modul terhubung.
 - dump2 tidak memuat modul mot, jadi hanya 161 modul (ai + rts) yang direkompilasi.
 - dump2/50ai/unit (86 modul ai) dihapus atas permintaan; dump2 kini hanya modul rts (75). dump/elf tidak diubah.
+
+## Crash simpan pipeline cache
+- crash.txt: std::thread::detach melempar std::system_error di save_pipeline_cache (thread latar gagal dibuat; memori Switch terpakai 3185 dari 3189 MB). Perbaikan: blob dibagi lewat shared_ptr, pembuatan thread dibungkus try/catch dan jatuh ke penulisan langsung.

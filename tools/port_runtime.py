@@ -142,7 +142,7 @@ def trim_waste(out):
     exact(os.path.join(rend, "texture", "cache.cpp"), "    if (count >= 24)\n        return;", "    return;   // Gundam: tanpa dump TGA")
     # pipeline cache: data diambil di thread swap, tetapi berkas ditulis di thread latar (lonjakan 150-170 ms terukur)
     pc = os.path.join(rend, "vulkan", "pipeline_cache.cpp")
-    exact(pc, "void PipelineCache::save_pipeline_cache() {", "bool senran_async_pipeline_save = false;\n\nvoid PipelineCache::save_pipeline_cache() {")
+    exact(pc, "void PipelineCache::save_pipeline_cache() {", "#include <memory>\n#include <thread>\n#include <vector>\n\nbool senran_async_pipeline_save = false;\n\nvoid PipelineCache::save_pipeline_cache() {")
     exact(pc, """    std::ofstream pipeline_cache_file(path, std::ios::out | std::ios::binary | std::ios::trunc);
     if (!pipeline_cache_file.is_open())
         return;
@@ -179,7 +179,9 @@ def trim_waste(out):
     }
     blob.insert(blob.end(), pipeline_data.begin(), pipeline_data.end());
 
-    auto write_file = [path, blob = std::move(blob)]() {
+    auto shared_blob = std::make_shared<std::vector<uint8_t>>(std::move(blob));
+    auto write_file = [path, shared_blob]() {
+        const auto &blob = *shared_blob;
         std::ofstream pipeline_cache_file(path, std::ios::out | std::ios::binary | std::ios::trunc);
         if (!pipeline_cache_file.is_open())
             return;
@@ -187,9 +189,14 @@ def trim_waste(out):
         pipeline_cache_file.close();
         LOG_INFO("Pipeline cache saved");
     };
-    if (senran_async_pipeline_save)
-        std::thread(std::move(write_file)).detach();
-    else
+    if (senran_async_pipeline_save) {
+        // memori hampir habis di Switch: pembuatan thread bisa gagal (std::system_error) -> tulis langsung
+        try {
+            std::thread(write_file).detach();
+        } catch (...) {
+            write_file();
+        }
+    } else
         write_file();
 """)
     rn = os.path.join(rend, "vulkan", "renderer.cpp")
