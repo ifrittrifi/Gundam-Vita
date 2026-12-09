@@ -306,3 +306,4 @@ Status: lolos cek sintaks; belum di-build.
 
 ## Crash simpan pipeline cache
 - crash.txt: std::thread::detach melempar std::system_error di save_pipeline_cache (thread latar gagal dibuat; memori Switch terpakai 3185 dari 3189 MB). Perbaikan: blob dibagi lewat shared_ptr, pembuatan thread dibungkus try/catch dan jatuh ke penulisan langsung.
+- Perbaikan try/catch tidak cukup (crash ke-2 di save_pipeline_cache+0x1184, exception tidak tertangkap). Thread latar dibuang: pipeline cache ditulis langsung (perilaku asli Vita3K).

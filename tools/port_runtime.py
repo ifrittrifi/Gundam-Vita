@@ -189,15 +189,8 @@ def trim_waste(out):
         pipeline_cache_file.close();
         LOG_INFO("Pipeline cache saved");
     };
-    if (senran_async_pipeline_save) {
-        // memori hampir habis di Switch: pembuatan thread bisa gagal (std::system_error) -> tulis langsung
-        try {
-            std::thread(write_file).detach();
-        } catch (...) {
-            write_file();
-        }
-    } else
-        write_file();
+    // Gundam: thread latar dicoba dua kali dan keduanya crash di Switch (pelempar system_error tidak dapat ditangkap: unwind tidak tersedia) -> tulis langsung
+    write_file();
 """)
     rn = os.path.join(rend, "vulkan", "renderer.cpp")
     exact(rn, "void VKState::swap_window() {\n", "extern bool senran_async_pipeline_save;\n\nvoid VKState::swap_window() {\n")
