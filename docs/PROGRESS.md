@@ -302,3 +302,4 @@ Status: lolos cek sintaks; belum di-build.
 - Workflow kedua dengan cache terpisah (obj2-): m2c diambil dari dump2/ (zip PCSE00915dump2: 50ai/unit/prx 86 ai + 50ai/rts/prx 75 rts, isinya identik dengan dump/elf); eboot dan pustaka tetap dari dump/.
 - recompile.sh sekarang mengumpulkan m2c_*.elf secara rekursif dari folder dump yang diberikan (subfolder boleh) dan jatuh ke dump/ bila eboot/pustaka tidak ada di folder itu. Uji lokal dump2: 161 modul terhubung.
 - dump2 tidak memuat modul mot, jadi hanya 161 modul (ai + rts) yang direkompilasi.
+- dump2/50ai/unit (86 modul ai) dihapus atas permintaan; dump2 kini hanya modul rts (75). dump/elf tidak diubah.
