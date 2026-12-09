@@ -321,3 +321,6 @@ Status: lolos cek sintaks; belum di-build.
 
 ## dump2 dihapus
 - dump2/, gundam-nro-no-cache-2.yml dan m2c_aktif_dump2.txt dihapus atas permintaan. recompile.sh tetap mendukung M2C_AKTIF (opsional) dan pencarian m2c rekursif.
+
+## ELF ai dan mot dihapus dari dump/elf
+- dump/elf hanya berisi 75 m2c_rts_ai_*. Eboot memiliki 241 impor ke pustaka bernama m2c_* (tiap modul satu ekspor NID 3F512C21); nama modul tidak tertanam di kode port, tabel modul dibentuk dari ELF yang ada. Panggilan ke modul yang tidak ada dulu memanggil hle_missing (abort); kini rt_host.c mencatat `[m2c] modul X tidak ada` sekali dan mengembalikan 0 (add_m2c_missing_stub). Perilaku game saat menerima 0 belum diketahui.
