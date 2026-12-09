@@ -330,3 +330,6 @@ Penahan panggilan modul m2c yang tidak ada (add_m2c_missing_stub) dicabut. Dafta
 
 ## gundam-nro berbagi cache objek
 gundam-nro.yml kini memulihkan dan menyimpan cache objek yang sama dengan gundam-nro_no_cache.yml (kunci obj-<image>-), timeout 600 menit, CC_BUDGET 19200. Meniru build-nro dan build-nro-skip-cache di Pes2017-Switch. Belum di-build.
+
+## gundam-nro = build penuh
+gundam-nro.yml tidak lagi memulihkan cache (selalu kompilasi dari awal) tetapi tetap menyimpan cache objek untuk gundam-nro_no_cache.yml. Belum di-build.

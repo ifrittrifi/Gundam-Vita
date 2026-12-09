@@ -1,6 +1,7 @@
 # NRO game penuh. Butuh folder dump/ (ELF terdekripsi) di repo ini; repo WAJIB privat.
 name: gundam-nro
-# Sama dengan gundam-nro_no_cache.yml: berbagi cache objek yang sama (kunci obj-<image>-), seperti build-nro dan build-nro-skip-cache di Pes2017-Switch.
+# Build penuh: selalu mengompilasi semua dari awal (tanpa memulihkan cache), lalu menyimpan cache objek (kunci obj-<image>-)
+# yang dipakai gundam-nro_no_cache.yml agar tidak mengulang kompilasi. Meniru build-nro dan build-nro-skip-cache di Pes2017-Switch.
 on:
   workflow_dispatch:   # hanya dijalankan manual oleh pemilik repo
 permissions:
@@ -31,14 +32,6 @@ jobs:
         run: |
           docker pull devkitpro/devkita64:latest
           echo "id=$(docker image inspect --format '{{.Id}}' devkitpro/devkita64:latest)" >> "$GITHUB_OUTPUT"
-      - name: Pulihkan cache objek
-        if: steps.dump.outputs.ada
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/objcache
-          key: obj-${{ steps.image.outputs.id }}-${{ github.run_id }}
-          restore-keys: |
-            obj-${{ steps.image.outputs.id }}-
       - name: Bangun NRO (devkitA64)
         if: steps.dump.outputs.ada
         run: |
