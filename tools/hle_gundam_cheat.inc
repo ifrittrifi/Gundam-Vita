@@ -12,9 +12,11 @@ void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     int unit = switch_config("unlock_all_gundam"), stage = switch_config("unlock_all_stage");
     if (!unit && !stage) return;
     if (unit)
-        for (uint32_t id = 0; id < 256; id++) gc_set(buf, off, n, 0x25Cu + 0x4Cu * id, 2);
+        /* hanya id 0..107: id tertinggi yang terisi di save Vita yang lengkap; slot di atasnya tidak punya data master */
+        for (uint32_t id = 0; id <= 107; id++) gc_set(buf, off, n, 0x25Cu + 0x4Cu * id, 2);
     if (stage)
-        for (uint32_t id = 0; id < 256; id++) {
+        for (uint32_t id = 1; id < 256; id++) {   /* meniru save Vita lengkap: slot 0 tetap 0, slot 55 tetap 15 (nilai khusus) */
+            if (id == 55) continue;
             uint64_t b = 0x4E5Cu + 0x45u * id;
             gc_set(buf, off, n, b, 7);
             for (uint32_t s = 2; s <= 4; s++) gc_set(buf, off, n, b + s, 2);

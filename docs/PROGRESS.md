@@ -351,3 +351,6 @@ Saat crash, switch_crash.c kini mencatat [guest] register (r0..r15) dan 16 kata 
 
 ## Analisis crash f_81021D08 (log 3165b745)
 r8=0x90440000 (blok pool allocator game), kepala free-list di [r8+8] bernilai 0x18 lalu dibaca [0x18] -> NULL deref. Crash selalu sesaat setelah *_event.tbb dibaca di awal stage, dengan atau tanpa modul ai/mot. crash.txt kini juga mencatat 8 kata memori guest di tiap register yang menunjuk 0x80000000-0xBFFFFFFF. Belum di-build.
+
+## Cheat disesuaikan dengan save lengkap
+Log 66c9385e (cheat mati) melewati awal stage tanpa crash (165 draw/frame, 27 fps); cheat tersangka. Save Vita lengkap hanya punya 18 unit berstatus 2 (id <= 107) dan 254 misi berstatus 7 (slot 0 = 0, slot 55 = 15). Cheat lama menandai 256 unit dan semua 256 misi. Kini unit hanya id 0..107 dan misi id 1..255 kecuali 55. Belum di-build.
