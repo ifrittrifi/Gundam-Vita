@@ -345,3 +345,6 @@ Atas permintaan pengguna: m2c_ai_* dan m2c_mot_* dihapus lagi dari dump/elf (tin
 
 ## Penahan modul m2c dicabut lagi
 Atas permintaan pengguna. Panggilan ke modul m2c yang tidak ada kembali abort ("HLE belum ada"). Belum di-build.
+
+## Crash.txt memuat register guest
+Saat crash, switch_crash.c kini mencatat [guest] register (r0..r15) dan 16 kata stack guest dari rt_current_cpu(), agar pointer guest yang 0 terlihat. Dipicu log 910d3ba4: akses alamat guest 0x18 di f_81021D08 (eboot) pada stage 01-16-03, build memuat semua 247 modul. Belum di-build.

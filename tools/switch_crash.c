@@ -13,6 +13,8 @@ u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
 u32 __nx_exception_ignoredebug = 1;
 
 extern uint8_t *MEM;
+typedef struct CPU CPU;
+CPU *rt_current_cpu(void);   /* hle_kernel.c: state CPU guest thread ini (r[0..15] di awal struct) */
 void switch_setup(void);   /* jangkar untuk menghitung selisih alamat jalan vs alamat ELF */
 
 /* libnx fs mengirim path sebagai buffer FS_MAX_PATH: wajib sebesar itu */
@@ -139,6 +141,21 @@ void __libnx_exception_handler(ThreadExceptionDump *d) {
     }
     for (int i = 0; i < 29; i++) { field(" x", (u64)i); field("=", d->cpu_gprs[i].x); if (i % 4 == 3 || i == 28) put("\n"); }
     flush_file();
+    /* register guest thread yang crash dan isi stack guest: menunjukkan pointer guest mana yang 0 */
+    if (MEM) {
+        const u32 *g = (const u32 *)rt_current_cpu();
+        if (g && !((u64)(uintptr_t)g & 3) && readable((u64)(uintptr_t)g, 64)) {
+            put("[guest] register:\n");
+            for (int i = 0; i < 16; i++) { field(" r", (u64)i); field("=", g[i]); if (i % 4 == 3) put("\n"); }
+            const u32 sp = g[13];
+            if (sp >= 0x1000 && !(sp & 3) && readable((u64)(uintptr_t)MEM + sp, 64)) {
+                put("[guest] stack:");
+                for (int i = 0; i < 16; i++) { if (i % 4 == 0) put("\n"); field(" ", ((const u32 *)(MEM + sp))[i]); }
+                put("\n");
+            }
+        } else put("[guest] register: tidak tersedia (thread tanpa CPU guest)\n");
+        flush_file();
+    }
     u64 bt[32]; int n = 0;
     bt[n++] = d->pc.x; bt[n++] = d->lr.x;
     n = walk(d->fp.x, bt, n, 32);
