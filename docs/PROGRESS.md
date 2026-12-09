@@ -308,3 +308,7 @@ Status: lolos cek sintaks; belum di-build.
 - crash.txt: std::thread::detach melempar std::system_error di save_pipeline_cache (thread latar gagal dibuat; memori Switch terpakai 3185 dari 3189 MB). Perbaikan: blob dibagi lewat shared_ptr, pembuatan thread dibungkus try/catch dan jatuh ke penulisan langsung.
 - Perbaikan try/catch tidak cukup (crash ke-2 di save_pipeline_cache+0x1184, exception tidak tertangkap). Thread latar dibuang: pipeline cache ditulis langsung (perilaku asli Vita3K).
 - Baris [mem] di log (tiap 600 frame, bersama [cpu]): malloc dipakai/heap/bebas + angka pesanan heap proses. 'terpakai 3185 MB' saat boot = pesanan heap libnx, bukan pemakaian nyata.
+
+## Dump memori untuk riset cheat bar/angka
+- config dump_memori (grup CHEAT, default false): L3+R3 menulis sdmc:/switch/Gundam-Switch/cache/dump_memori/NN/memori.bin.gz (0x81000000-0x84000000, 0x8F000000-0x8F100000, heap 0x90000000-0xB0000000; blok 64 KB nol dilewati; layar berhenti beberapa detik).
+- tools/memdiff.py (PC): cari nilai, ubah (dua dump), saring (beberapa dump dengan pola turun/naik/tetap), baca alamat. Diuji dengan dump tiruan.

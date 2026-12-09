@@ -387,6 +387,27 @@ def add_mem_report(out):
           '                (unsigned long long)(used >> 20), (unsigned long long)(total >> 20));\n    }\n')
 
 
+def add_mem_dump(out):
+    """Dump memori game (config dump_memori, L3 + R3) untuk riset cheat bar/angka; analisis offline dengan tools/memdiff.py."""
+    tools = os.path.dirname(os.path.abspath(__file__))
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch")
+    with open(os.path.join(tools, "hle_gundam_memdump.inc"), encoding="utf-8") as inc, open(os.path.join(sw, "switch_input.c"), "a", encoding="utf-8") as f:
+        f.write(inc.read())
+    setup = os.path.join(sw, "switch_setup.c")
+    exact(setup, '    { "profil_pc", 0, DIAGNOSTICS,',
+          '    { "dump_memori", 0, CHEAT, "true = L3 + R3 menyimpan memori game ke cache/dump_memori/NN/ (riset cheat bar/angka; layar berhenti beberapa detik)" },\n'
+          '    { "profil_pc", 0, DIAGNOSTICS,')
+    screen = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "screen_renderer.cpp")
+    exact(screen, "void ScreenRenderer::swap_window() {\n",
+          'extern "C" int switch_config(const char *key);        // switch_setup.c\nextern "C" int switch_dump_combo(void);               // switch_input.c\n'
+          'extern "C" void switch_memdump(unsigned frame_no);    // switch_input.c\n\nvoid ScreenRenderer::swap_window() {\n')
+    exact(screen, "    senran_perf::swap_tick();\n",
+          "    senran_perf::swap_tick();\n    {   // dump_memori (bawaan false): L3 + R3 menulis memori game ke cache/dump_memori/NN/\n"
+          "        static const bool dump_on = switch_config(\"dump_memori\") != 0;\n        static bool held;\n        static unsigned frame_no;\n"
+          "        frame_no++;\n        if (dump_on) {\n            const bool combo = switch_dump_combo() != 0;\n"
+          "            if (combo && !held) switch_memdump(frame_no);\n            held = combo;\n        }\n    }\n")
+
+
 def move_shaders(out):
     """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
@@ -510,6 +531,7 @@ def main(ref, out, link):
     add_m2c_rebase(out)
     add_unlock_cheat(out)
     add_mem_report(out)
+    add_mem_dump(out)
     add_obj_cache(out)
     add_surface_sync(out)
     add_config_log(out)
