@@ -324,7 +324,6 @@ Status: lolos cek sintaks; belum di-build.
 
 ## ELF ai dan mot dihapus dari dump/elf
 - dump/elf hanya berisi 75 m2c_rts_ai_*. Eboot memiliki 241 impor ke pustaka bernama m2c_* (tiap modul satu ekspor NID 3F512C21); nama modul tidak tertanam di kode port, tabel modul dibentuk dari ELF yang ada. Panggilan ke modul yang tidak ada dulu memanggil hle_missing (abort); kini rt_host.c mencatat `[m2c] modul X tidak ada` sekali dan mengembalikan 0 (add_m2c_missing_stub). Perilaku game saat menerima 0 belum diketahui.
-<<<<<<< HEAD
 
 ## Kembali ke keadaan sebelum ai dan mot
 Penahan panggilan modul m2c yang tidak ada (add_m2c_missing_stub) dicabut. Daftar modul hanya dari ELF di dump/elf (75 m2c_rts_ai_*); tidak ada kode khusus ai/mot. Rebase alamat tetap dipakai karena 75 modul rts sama-sama berbasis 0x81000000. Belum di-build.
@@ -334,8 +333,6 @@ gundam-nro.yml kini memulihkan dan menyimpan cache objek yang sama dengan gundam
 
 ## gundam-nro = build penuh
 gundam-nro.yml tidak lagi memulihkan cache (selalu kompilasi dari awal) tetapi tetap menyimpan cache objek untuk gundam-nro_no_cache.yml. Belum di-build.
-=======
->>>>>>> parent of 3ee69f6 (Cabut penahan modul m2c yang tidak ada; daftar modul hanya dari dump/elf)
 
 ## Penahan modul m2c dikembalikan
 Log build terbaru: game memuat .suprx mot/ai tiap unit di stage (07gunx_01gndx, 60ship, 61ship, 21sdes_03desg, 01gund_08czak, 70zako_05zak2) lalu memanggil impornya; tanpa penahan hle_missing abort ("HLE belum ada: m2c_mot_07gunx_01gndx_1"). Penahan (kembalikan 0 + log sekali) dipasang lagi. Belum di-build.
