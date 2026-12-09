@@ -327,3 +327,6 @@ Status: lolos cek sintaks; belum di-build.
 
 ## Kembali ke keadaan sebelum ai dan mot
 Penahan panggilan modul m2c yang tidak ada (add_m2c_missing_stub) dicabut. Daftar modul hanya dari ELF di dump/elf (75 m2c_rts_ai_*); tidak ada kode khusus ai/mot. Rebase alamat tetap dipakai karena 75 modul rts sama-sama berbasis 0x81000000. Belum di-build.
+
+## gundam-nro berbagi cache objek
+gundam-nro.yml kini memulihkan dan menyimpan cache objek yang sama dengan gundam-nro_no_cache.yml (kunci obj-<image>-), timeout 600 menit, CC_BUDGET 19200. Meniru build-nro dan build-nro-skip-cache di Pes2017-Switch. Belum di-build.
