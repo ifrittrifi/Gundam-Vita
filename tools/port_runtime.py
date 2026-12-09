@@ -321,7 +321,7 @@ def add_obj_cache(out):
     """Cache objek hasil kompilasi (aktif hanya bila CC_CACHE di-set): kunci = hash keluaran preprocessor + flag, jadi berkas yang
     tidak berubah tidak dikompilasi ulang walau waktu berkasnya baru; entri yang tidak terpakai pada build ini dibuang."""
     sh = os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh")
-    exact(sh, 'export B INC ARCH\n', 'export B INC ARCH\nif [ -n "${CC_CACHE:-}" ]; then mkdir -p "$CC_CACHE"; export CC_CACHE; touch "$B/.stamp"; sleep 1; fi\n')
+    exact(sh, 'export B INC ARCH\n', 'export B INC ARCH\nif [ -n "${CC_CACHE:-}" ]; then mkdir -p "$CC_CACHE"; export CC_CACHE; touch "$B/.stamp"; sleep 1; fi\n[ -n "${CC_BUDGET:-}" ] && export CC_DEADLINE=$(( $(date +%s) + CC_BUDGET ))\n: > "$B/skipped.txt"\n')
     exact(sh, """  if $cc $opt -fno-strict-aliasing -fwrapv -w -fmax-errors=8 $ARCH $INC -c {} -o "$B/obj/$n.o" 2> "$B/err/$n.log"; then rm "$B/err/$n.log"; fi'""",
           """  fl="$opt -fno-strict-aliasing -fwrapv -w -fmax-errors=8 $ARCH"
   h=""
@@ -329,6 +329,7 @@ def add_obj_cache(out):
     h=$( { echo "$cc $fl"; $cc $fl $INC -E {} 2>/dev/null; } | sha256sum | cut -c1-40 )
     if [ -f "$CC_CACHE/$h.o" ]; then cp "$CC_CACHE/$h.o" "$B/obj/$n.o"; touch "$CC_CACHE/$h.o"; rm -f "$B/err/$n.log"; exit 0; fi
   fi
+  if [ -n "${CC_DEADLINE:-}" ] && [ "$(date +%s)" -gt "$CC_DEADLINE" ]; then echo {} >> "$B/skipped.txt"; rm -f "$B/err/$n.log"; exit 0; fi
   if $cc $fl $INC -c {} -o "$B/obj/$n.o" 2> "$B/err/$n.log"; then
     rm "$B/err/$n.log"
     if [ -n "$h" ]; then cp "$B/obj/$n.o" "$CC_CACHE/$h.o"; fi
@@ -336,6 +337,10 @@ def add_obj_cache(out):
 if [ -n "${CC_CACHE:-}" ]; then
   find "$CC_CACHE" -name '*.o' ! -newer "$B/.stamp" -delete
   echo "cache objek: $(ls "$CC_CACHE" | wc -l) berkas, $(du -sh "$CC_CACHE" | cut -f1)" >> "$B/report.txt"
+fi
+if [ -s "$B/skipped.txt" ]; then
+  echo "BELUM SELESAI: $(wc -l < "$B/skipped.txt") berkas belum dikompilasi (batas waktu). Cache disimpan; jalankan workflow lagi untuk melanjutkan." | tee -a "$B/report.txt"
+  exit 2
 fi""")
 
 

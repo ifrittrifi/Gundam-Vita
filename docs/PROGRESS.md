@@ -287,3 +287,7 @@ Status: lolos cek sintaks; belum di-build.
 - Workflow baru .github/workflows/gundam-nro_no_cache.yml (meniru build-nro-skip-cache.yml di Pes2017-Switch): cache objek dipulihkan sebelum dan disimpan sesudah build (juga bila build gagal).
 - tools/port_runtime.py add_obj_cache: bila CC_CACHE di-set, kunci tiap objek = sha256(flag + keluaran preprocessor); berkas yang isinya sama dipakai ulang walau waktu berkasnya baru; entri tak terpakai dibuang tiap build. Diuji tiruan di host (hit, miss, pruning).
 - gundam-nro.yml tetap membangun penuh.
+
+## Semua 247 modul m2c aktif
+- tools/ci/m2c_aktif.txt = `m2c_*`. Perkiraan: 1,8 GB C; build pertama berjam-jam (belum terukur di CI).
+- gundam-nro_no_cache.yml: timeout 360 menit dan CC_BUDGET=17400 detik; bila waktu habis, kompilasi berhenti rapi, cache disimpan, skrip keluar "BELUM SELESAI" tanpa link; jalankan lagi untuk melanjutkan.
