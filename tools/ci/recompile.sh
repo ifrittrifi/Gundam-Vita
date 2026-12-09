@@ -18,9 +18,14 @@ M2C=$(cd "$ELFDIR" && ls m2c_*.elf | sed 's/\.elf$//')
 if [ -f "$R/tools/ci/m2c_aktif.txt" ]; then
     PICK=""
     for m in $M2C; do
+        ok=""
         for pat in $(grep -v '^#' "$R/tools/ci/m2c_aktif.txt"); do
-            case $m in $pat) PICK="$PICK $m"; break ;; esac
+            case $pat in
+                !*) case $m in ${pat#!}) ok=""; break ;; esac ;;   # pola dengan awalan ! = kecualikan
+                *) case $m in $pat) ok=1 ;; esac ;;
+            esac
         done
+        [ -n "$ok" ] && PICK="$PICK $m"
     done
     M2C=$PICK
 fi

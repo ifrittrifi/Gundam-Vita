@@ -312,3 +312,6 @@ Status: lolos cek sintaks; belum di-build.
 ## Dump memori untuk riset cheat bar/angka
 - config dump_memori (grup CHEAT, default false): L3+R3 menulis sdmc:/switch/Gundam-Switch/cache/dump_memori/NN/memori.bin.gz (0x81000000-0x84000000, 0x8F000000-0x8F100000, heap 0x90000000-0xB0000000; blok 64 KB nol dilewati; layar berhenti beberapa detik).
 - tools/memdiff.py (PC): cari nilai, ubah (dua dump), saring (beberapa dump dengan pola turun/naik/tetap), baca alamat. Diuji dengan dump tiruan.
+
+## Tanpa modul mot
+- m2c_aktif.txt: `m2c_*` dan `!m2c_mot_*` (awalan ! = kecualikan). Build dari dump/ = 86 ai + 75 rts, dari dump2/ = 75 rts; tidak ada m2c_mot dalam tabel modul maupun saat boot, jadi m2c_mot_*.elf tidak perlu ada di SD. Uji rekompilasi lokal kedua jalur: sukses.

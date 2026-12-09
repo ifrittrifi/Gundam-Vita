@@ -1,4 +1,5 @@
-# Modul m2c yang ikut direkompilasi (satu pola per baris, boleh pakai *). Semua ELF tetap disimpan di dump/elf.
-# Ukuran C: ai ~4,4 MB, mot ~16 MB, rts ~0,2 MB per modul (semua 247 = 1,8 GB). Build penuh hanya masuk akal lewat
-# gundam-nro_no_cache.yml (cache objek, dilanjutkan lintas run). Untuk build cepat, ganti dengan daftar pendek.
+# Modul m2c yang ikut direkompilasi (satu pola per baris, boleh pakai *; awalan ! = kecualikan; yang cocok ! menang).
+# Semua ELF tetap disimpan di dump/elf, tetapi tidak semuanya dibangun. Ukuran C per modul: ai ~4,4 MB, mot ~16 MB, rts ~0,2 MB.
+# Modul mot (gerakan, folder 40msc) tidak dibutuhkan: dibuang dari build sehingga build tidak memerlukan m2c_mot_*.elf sama sekali.
 m2c_*
+!m2c_mot_*
