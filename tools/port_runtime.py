@@ -317,6 +317,28 @@ static int gundam_apply_rela(const uint8_t *b, uint32_t phoff, uint16_t phnum, u
           '    if (rebase_delta && gundam_apply_rela(b, phoff, phnum, rebase_delta)) { fprintf(stderr, "%s: relokasi gagal\\n", path); free(b); return -1; }\n    free(b);\n    return 0;\n}\nint rt_load_image(')
 
 
+def add_obj_cache(out):
+    """Cache objek hasil kompilasi (aktif hanya bila CC_CACHE di-set): kunci = hash keluaran preprocessor + flag, jadi berkas yang
+    tidak berubah tidak dikompilasi ulang walau waktu berkasnya baru; entri yang tidak terpakai pada build ini dibuang."""
+    sh = os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh")
+    exact(sh, 'export B INC ARCH\n', 'export B INC ARCH\nif [ -n "${CC_CACHE:-}" ]; then mkdir -p "$CC_CACHE"; export CC_CACHE; touch "$B/.stamp"; sleep 1; fi\n')
+    exact(sh, """  if $cc $opt -fno-strict-aliasing -fwrapv -w -fmax-errors=8 $ARCH $INC -c {} -o "$B/obj/$n.o" 2> "$B/err/$n.log"; then rm "$B/err/$n.log"; fi'""",
+          """  fl="$opt -fno-strict-aliasing -fwrapv -w -fmax-errors=8 $ARCH"
+  h=""
+  if [ -n "${CC_CACHE:-}" ]; then
+    h=$( { echo "$cc $fl"; $cc $fl $INC -E {} 2>/dev/null; } | sha256sum | cut -c1-40 )
+    if [ -f "$CC_CACHE/$h.o" ]; then cp "$CC_CACHE/$h.o" "$B/obj/$n.o"; touch "$CC_CACHE/$h.o"; rm -f "$B/err/$n.log"; exit 0; fi
+  fi
+  if $cc $fl $INC -c {} -o "$B/obj/$n.o" 2> "$B/err/$n.log"; then
+    rm "$B/err/$n.log"
+    if [ -n "$h" ]; then cp "$B/obj/$n.o" "$CC_CACHE/$h.o"; fi
+  fi'
+if [ -n "${CC_CACHE:-}" ]; then
+  find "$CC_CACHE" -name '*.o' ! -newer "$B/.stamp" -delete
+  echo "cache objek: $(ls "$CC_CACHE" | wc -l) berkas, $(du -sh "$CC_CACHE" | cut -f1)" >> "$B/report.txt"
+fi""")
+
+
 def move_shaders(out):
     """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
@@ -437,6 +459,7 @@ def main(ref, out, link):
         f.write(inc.read())
 
     add_m2c_rebase(out)
+    add_obj_cache(out)
     add_surface_sync(out)
     add_config_log(out)
     lock_surface_sync(out)

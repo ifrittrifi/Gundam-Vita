@@ -1,0 +1,63 @@
+# NRO game penuh. Butuh folder dump/ (ELF terdekripsi) di repo ini; repo WAJIB privat.
+name: gundam-nro-no-cache
+# Sama dengan gundam-nro.yml, tetapi objek hasil kompilasi disimpan di cache GitHub (tools/port_runtime.py: add_obj_cache).
+# Berkas C yang isinya tidak berubah tidak dikompilasi ulang; hanya yang berubah yang dibangun. Mengikuti build-nro-skip-cache.yml di Pes2017-Switch.
+on:
+  workflow_dispatch:   # hanya dijalankan manual oleh pemilik repo
+permissions:
+  contents: read
+jobs:
+  nro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cek dump
+        id: dump
+        run: test -f dump/eboot.elf && echo "ada=1" >> "$GITHUB_OUTPUT" || echo "::warning::dump/ belum ada, build dilewati"
+      - name: Ambil referensi, SDK, llvm
+        if: steps.dump.outputs.ada
+        run: |
+          set -eu
+          sh tools/fetch_reference.sh
+          out=$(sh third_party/ref/mesabo2/tools/fetch-sdk.sh "$RUNNER_TEMP/sdk")
+          echo "$out" | tail -n1 >> "$GITHUB_ENV"
+          sudo apt-get update && sudo apt-get install -y llvm
+      - name: Rekompilasi
+        if: steps.dump.outputs.ada
+        run: sh tools/ci/recompile.sh "$PWD/dump" "$RUNNER_TEMP/work"
+      - name: Versi image devkitA64
+        id: image
+        if: steps.dump.outputs.ada
+        run: |
+          docker pull devkitpro/devkita64:latest
+          echo "id=$(docker image inspect --format '{{.Id}}' devkitpro/devkita64:latest)" >> "$GITHUB_OUTPUT"
+      - name: Pulihkan cache objek
+        if: steps.dump.outputs.ada
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: obj-${{ steps.image.outputs.id }}-${{ github.run_id }}
+          restore-keys: |
+            obj-${{ steps.image.outputs.id }}-
+      - name: Bangun NRO (devkitA64)
+        if: steps.dump.outputs.ada
+        run: |
+          mkdir -p "$RUNNER_TEMP/objcache"
+          docker run --rm -e MESA_SDK=/mesa-sdk -e CC_CACHE=/objcache -v "$RUNNER_TEMP/objcache:/objcache" -v "$MESA_SDK:/mesa-sdk:ro" -v "$RUNNER_TEMP/work:/work" \
+            devkitpro/devkita64:latest sh /work/rt/TOOLS/ci/switch_compile_check.sh /work/gen /work/out
+      - name: Simpan cache objek
+        if: always() && steps.dump.outputs.ada
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/objcache
+          key: obj-${{ steps.image.outputs.id }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.dump.outputs.ada
+        with:
+          name: Gundam-Switch
+          path: |
+            ${{ runner.temp }}/work/out/Gundam-Switch.nro
+            ${{ runner.temp }}/work/out/report.txt
+          if-no-files-found: warn
+          retention-days: 7
