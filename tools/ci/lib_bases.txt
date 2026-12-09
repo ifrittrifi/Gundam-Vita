@@ -1,0 +1,10 @@
+# Alamat dasar pustaka sistem (dump/sce_module) setelah digeser oleh tools/m2c_rebase.py. Semua berasal dari 0x81000000 (bertumpuk dengan eboot).
+# libc, libfios2, libfiber, libult memakai alamat lama sehingga override di recompile.sh dan alamat di port_runtime.py tetap berlaku.
+# libSceJson tidak ada di sini: berkasnya sudah berbasis unik (0x80593000).
+# Semua harus di bawah 0x80700000 dan tidak saling tumpang tindih; muat tidaknya diperiksa saat rebase.
+libc    0x8031C000
+libfios2 0x80371000
+libfiber 0x80481000
+libult  0x804A8000
+libface 0x804C0000
+libsmart 0x805A0000

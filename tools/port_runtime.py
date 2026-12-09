@@ -467,15 +467,26 @@ def main(ref, out, link):
     patch(os.path.join(compat, "src", "compat.cpp"), {"PCSE00787": "PCSE00915", "Senran-Switch": "Gundam-Switch"})
     patch(os.path.join(compat, "include", "io", "state.h"), {"PCSE00787": "PCSE00915"})
     patch(os.path.join(out, "TOOLS", "recomp", "main_boot.c"), {"PCSE00787": "PCSE00915"})
-    # modul m2c_*.elf dibaca dari <aset game>/elf/ (cadangan: langsung di <aset game>/)
-    exact(os.path.join(out, "TOOLS", "recomp", "main_boot.c"),
-          '        char p[1024]; snprintf(p, sizeof p, "%s/%s", vd, recomp_modules[i].image);\n',
-          '        char p[1024]; snprintf(p, sizeof p, "%s/%s", vd, recomp_modules[i].image);\n'
-          '        if (!strncmp(recomp_modules[i].image, "m2c_", 4)) {\n'
-          '            char q[1024]; snprintf(q, sizeof q, "%s/elf/%s", vd, recomp_modules[i].image);\n'
-          '            FILE *t = fopen(q, "rb"); if (t) { fclose(t); memcpy(p, q, sizeof p); }\n'
-          '            else { FILE *u = fopen(p, "rb"); if (u) fclose(u); else fprintf(stderr, "[m2c] ELF tidak ditemukan; taruh di folder: %s/elf/ (nama file: %s)\\n", vd, recomp_modules[i].image); }\n'
-          '        }\n')
+    # semua ELF (eboot, lib, modul m2c_*) dibaca HANYA dari <aset game>/elf/ dengan struktur folder yang sama dengan game/dump:
+    #   elf/eboot.elf, elf/sce_module/<lib>.elf, elf/40msc/prx/release/<grup>/m2c_mot_*.elf,
+    #   elf/50ai/unit/prx/release/<grup>/m2c_ai_*.elf, elf/50ai/rts/prx/release/<bab>/m2c_rts_ai_*.elf. Tidak ada jalur cadangan.
+    mb = os.path.join(out, "TOOLS", "recomp", "main_boot.c")
+    exact(mb, "int main(int argc, char **argv) {\n",
+          '''#include <string.h>
+static void gundam_elf_path(char *p, size_t n, const char *vd, const char *img) {
+    if (!strncmp(img, "m2c_rts_ai_", 11)) snprintf(p, n, "%s/elf/50ai/rts/prx/release/%.2s/%s", vd, img + 11, img);
+    else if (!strncmp(img, "m2c_ai_", 7) || !strncmp(img, "m2c_mot_", 8)) {
+        const int ai = img[4] == 'a';
+        const char *g = img + (ai ? 7 : 8), *e = strchr(g, '_');
+        snprintf(p, n, "%s/elf/%s/prx/release/%.*s/%s", vd, ai ? "50ai/unit" : "40msc", e ? (int)(e - g) : 0, g, img);
+    } else if (!strcmp(img, "eboot.elf")) snprintf(p, n, "%s/elf/eboot.elf", vd);
+    else snprintf(p, n, "%s/elf/sce_module/%s", vd, img);
+}
+
+int main(int argc, char **argv) {
+''')
+    exact(mb, '        char p[1024]; snprintf(p, sizeof p, "%s/%s", vd, recomp_modules[i].image);\n',
+          '        char p[1024]; gundam_elf_path(p, sizeof p, vd, recomp_modules[i].image);\n')
 
     patch(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"),
           {"Senran Kagura: Estival Versus": "Mobile Suit Gundam: Extreme VS Force", "SenranEV-Vita": "Gundam-Vita",

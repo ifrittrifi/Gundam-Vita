@@ -363,3 +363,10 @@ Dump boost (Gundam-Switch_1.zip): penuh 10000, setengah 4620, kosong 0 di u32 0x
 
 ## Cheat unlock_all_star (default mati)
 Analisis save (misi 1 sebelum/sesudah clear) + eboot (bintang di [0x815E2080]+0x4E5E+id*0x45+idx; ditulis 1 saat menang di 0x812C2332/0x812C25BC, jadi 2 setelah tampil): cheat terpisah mengisi bintang +2..+4 = 2 hanya untuk misi yang di save sudah berstatus != 0, sebelum cheat stage membuka misi lain. Terpisah supaya jika crash kembali penyebabnya jelas. Belum di-build, belum diuji di konsol.
+
+## Game diperbarui: dump/ diganti, jalur ELF mengikuti struktur game
+- dump/ dikosongkan lalu diisi 284 ELF dari PCSE00915.zip dengan struktur folder asli (eboot.elf, sce_module/, 40msc/prx/release/<grup>/, 50ai/unit/prx/release/<grup>/, 50ai/rts/prx/release/<bab>/, sce_sys/about/right.elf). Eboot baru berbeda (7.882.404 byte, lama 7.407.828); eboot.elf di root dan sce_module/ identik.
+- Runtime membaca SEMUA ELF hanya dari <aset>/Gundam-Switch/PCSE00915/elf/ dengan struktur yang sama (elf/eboot.elf, elf/sce_module/<lib>.elf, elf/40msc/prx/release/<grup>/..., elf/50ai/unit/..., elf/50ai/rts/...). Jalur cadangan (langsung di folder aset, dump/elf, dump/*.elf datar) dihapus. Fungsi jalur diuji terhadap semua nama di dump: 282 nama, 0 tidak ada.
+- Pustaka baru berbasis 0x81000000 (bertumpuk eboot). tools/ci/lib_bases.txt memberi alamat tetap: libc 0x8031C000, libfios2 0x80371000, libfiber 0x80481000, libult 0x804A8000, libface 0x804C0000, libsmart 0x805A0000 (alamat libc/libfiber sama dengan yang lama sehingga override tetap valid; disassembly libc di 0x8032BA18 identik). libSceJson sudah berbasis unik. 273 modul m2c: 0x82100000-0x87E00000.
+- libhttp dan adhoc_matching tidak ada di game baru: dihapus dari daftar modul. libSceFt2 belum bisa diproses vita_elf_prep (format relokasi 3), belum ikut. libface dan libsmart ikut dan module_start-nya akan jalan saat boot: belum diuji.
+- Belum di-build; belum diuji di konsol. Alamat HLE lain yang tertanam di eboot lama (hle_gundam*.c, port_runtime.py) belum diperiksa terhadap eboot baru.
