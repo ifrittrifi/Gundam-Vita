@@ -1,0 +1,101 @@
+PEMETAAN SAVE  -  Mobile Suit Gundam Extreme VS-Force (PCSE00915)
+File: PCSE00915/data0000.bin  (ukuran struct = 0x8A664 byte)
+Sumber: eboot.elf. Pointer save global ada di [0x815E2080].
+Offset di bawah = offset langsung di data0000.bin.
+Save disalin apa adanya, tanpa checksum (fungsi copy di 0x81001034, loader di 0x810F130A).
+
+======================================================================
+1. HEADER
+======================================================================
+0x000  u32   versi struct (save baru = 0x100; save kamu = 0x101)   [0x81000E2C]
+0x004  u8[0x100]  flag umum (dipakai 1x, tujuan belum jelas)       [0x81001072/0x81001082]
+0x104  u8[0x100]  flag koleksi, dicek bersama master tipe 0x0C     [0x81001094/0x810010A6]
+0x204  char[0x20] string/nama                                      [0x810010B8]
+0x224  u32   counter (maks 0x66FF2E2 = 107.999.970)                [0x810010E2]
+0x228  u32   uang / poin (maks 999.999.999)                         [0x810012AA/0x810012CA]
+0x22C  u32   counter (maks 999.999)                                 [0x8100113A]
+0x230  u32   counter (maks 999.999)                                 [0x81001196]
+0x234  u32   counter (maks 999.999)                                 [0x810011F2]
+0x238  u32   counter (maks 999.999)                                 [0x8100124E]
+
+======================================================================
+2. UNIT / GUNDAM  (256 slot)
+======================================================================
+offset = 0x25C + id * 0x4C
+  +0x00  s8   status unit                                           [get 0x81001442 / set 0x81001458]
+               0 = terkunci
+               1 = baru terbuka (tanda NEW)
+               2 = tersedia (nilai yang ditulis game untuk unit awal)
+  +0x04  s32  nilai int (diinit 0)                                  [0x8100146E/0x81001484/0x8100149A]
+  +0x08  s32  nilai 0..100 (diinit 100)                             [0x810014B6/0x810014CE/0x810014E4]
+
+Syarat buka unit (master unit, offset +0x1C), dari 0x8113823E:
+  1 = terbuka sejak awal / setelah flag event 1
+  2 = terbuka jika misi [+0x1E] berstatus 7 (clear)
+  3 = terbuka jika bintang ke-[+0x20] di misi [+0x1E] sudah didapat
+
+======================================================================
+3. STAGE / MISI  (256 slot, id 0..255)
+======================================================================
+offset = 0x4E5C + id * 0x45
+  +0x00  s8   status misi                                           [get 0x810012F2 / set 0x81000CC2]
+               0 = terkunci
+               1 = terlihat tapi masih terkunci (dari 3)
+               2 = baru terbuka -> jadi 5 setelah dilihat
+               3 = baru muncul  -> jadi 1 setelah dilihat
+               4 = baru terbuka -> jadi 5 setelah dilihat
+               5 = terbuka (nilai awal untuk misi pembuka)
+               7 = CLEAR (ditulis saat menang, 0x812C2578)
+               8 = baru terbuka (varian khusus) -> jadi 9
+               9 = terbuka (varian khusus)
+               (transisi lihat 0x81145810)
+  +0x02  s8   bintang 1                                             [get 0x81001326 / set 0x8100130A]
+  +0x03  s8   bintang 2
+  +0x04  s8   bintang 3
+               0 = belum
+               1 = baru didapat (ditulis saat menang)
+               2 = sudah didapat dan sudah tampil (1 -> 2, 0x811430CA)
+  Fungsi hitung total bintang menghitung semua byte != 0 dari 256 misi x 3 [0x81001340]
+
+======================================================================
+4. AREA LAIN
+======================================================================
+0x9353  u8   ditulis 0 saat init                                    [0x81000C9A]
+0x9339,0x933D,0x933E,0x933F  u8  diinit 2                           [0x81000C9A]
+0x935C + i   u8   (setter 0x81000C86)
+0x936C + i   u8[0x100]                                              [0x8100137A/0x8100138E]
+0x946C + i   u8[0x100]                                              [0x810013A2/0x810013B6]
+0x956C + i   u8[0x100]                                              [0x8100141A/0x8100142E]
+0x966C + i*0x408  blok record                                       [0x810013CA]
+0x49E6C..0x49E8C  pengaturan (dari master tipe 0x0F)                [0x81000724]
+
+Tiga array koleksi, 256 byte masing-masing (init 1 = belum, 2 = sudah):
+0x49EC4 + i  koleksi terkait unit (diisi 2 jika unit sudah terbuka) [0x81000C16/0x810015DE]
+0x49FC4 + i  koleksi master tipe 0x08 (3 = khusus, tidak diturunkan) [0x81000BF4/0x810015F6]
+0x4A0C4 + i  koleksi master tipe 0x0C                               [0x81000BDC/0x8100160E]
+
+0x4A204 + i*0x44  record (u32 di +0)                                [0x81001626/0x81001644]
+0x4A564 + i  u8[0x100] flag event                                   [set 0x81001662 / get 0x8100167A]
+               1  = misi tipe 1 clear (juga membuka unit syarat 1)  [0x811382D4]
+               0xD = misi tipe 9 clear                               [0x8113820E]
+               0xF = misi tipe 3 clear                               [0x811381E0]
+               0xE, 0x10, 0x11, 2..4 = flag status lain
+0x4A664 + i*4  u32[]                                                [0x81001692/0x810016AC]
+0x4A6A4      u32                                                    [0x810016C6]
+
+======================================================================
+YANG DITERAPKAN DI PCSE00915.zip
+======================================================================
+- Semua 256 unit: +0x00 = 2 (tersedia)
+- Semua 256 misi: status = 7 (clear), bintang 1/2/3 = 2
+- Flag event 0x4A564 tidak disentuh. Game mengisinya sendiri saat mengecek
+  misi yang sudah berstatus 7.
+- Area 0x000-0x00C, 0x104-0x10F, 0x168-0x172 dikembalikan ke nilai save asli
+  (revisi sebelumnya sempat merusak byte versi di 0x002-0x003).
+
+BELUM TERVERIFIKASI
+- Jumlah unit/misi yang benar-benar ada ditentukan oleh master data
+  (Mission.mbb / tabel unit). File itu ada di data game, tidak ada di eboot.
+  Slot yang tidak terpakai juga diisi; game hanya membaca id yang ada
+  di master.
+- Arti pasti flag 0x004[] dan 0x104[].

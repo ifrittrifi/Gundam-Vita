@@ -345,7 +345,7 @@ fi""")
 
 
 def add_unlock_cheat(out):
-    """Cheat buka-kunci di memori (config: unlock_stage, unlock_bab): isi data0000.bin dipatch sesudah dibaca ke memori game."""
+    """Cheat buka-kunci di memori (config: unlock_unit, unlock_stage): isi data0000.bin dipatch sesudah dibaca ke memori game."""
     tools = os.path.dirname(os.path.abspath(__file__))
     io = os.path.join(out, "TOOLS", "recomp", "hle", "hle_io.c")
     exact(io, "#define MAX_FD 256\nstatic int fds[MAX_FD];\n",
@@ -369,8 +369,8 @@ def add_unlock_cheat(out):
     exact(sw, "enum { DISPLAY, PERFORMANCE, DIAGNOSTICS, GROUP_COUNT };", "enum { DISPLAY, PERFORMANCE, CHEAT, DIAGNOSTICS, GROUP_COUNT };")
     exact(sw, '"PERFORMANCE", "DIAGNOSTICS (biarkan false saat bermain biasa)"', '"PERFORMANCE", "CHEAT (hanya di memori; berkas save tidak berubah sampai kamu menyimpan game)", "DIAGNOSTICS (biarkan false saat bermain biasa)"')
     exact(sw, '    { "profil_pc", 0, DIAGNOSTICS,',
-          '    { "unlock_stage", 0, CHEAT, "true = semua stage/misi terbuka dan selesai (255 record) di memori" },\n'
-          '    { "unlock_bab", 0, CHEAT, "true = flag bab/seri awal terbuka di memori (36 flag awal save)" },\n'
+          '    { "unlock_unit", 0, CHEAT, "true = semua Gundam (256 slot unit) tersedia, hanya di memori" },\n'
+          '    { "unlock_stage", 0, CHEAT, "true = semua misi clear dengan 3 bintang (256 slot), hanya di memori" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
 

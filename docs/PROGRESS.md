@@ -293,7 +293,7 @@ Status: lolos cek sintaks; belum di-build.
 - gundam-nro_no_cache.yml: timeout 600 menit (GitHub membatasi runner hosted 360 menit) dan CC_BUDGET=19200 detik (320 menit); bila waktu habis, kompilasi berhenti rapi, cache disimpan, skrip keluar "BELUM SELESAI" tanpa link; jalankan lagi untuk melanjutkan.
 
 ## Cheat buka-kunci (di memori)
-- Referensi: save Vita3K lanjut (29036d69) vs save Switch baru (eafd623a); ukuran sama 566884 B, 1198 byte beda, tanpa checksum yang berubah.
+- Peta save dari pengguna: docs/PCSE00915_save_map.txt (unit 0x25C+id*0x4C, misi 0x4E5C+id*0x45). Offset pertama saya sebelumnya (0x4EA1) meleset satu slot dan ikut menimpa byte versi header; diganti.
 - Temuan: 255 record stage x 0x45 B mulai 0x4EA1 (byte flag 05 awal -> 07 di save lanjut) dan 36 flag bab di 0x0-0xC, 0x104-0x10F, 0x168-0x172.
 - hle_io.c (patch add_unlock_cheat, tools/hle_gundam_cheat.inc): setelah data0000.bin dibaca ke memori game (sceIoRead/Pread), flag di atas dipatch di buffer memori; berkas SD tidak diubah, baru tertulis bila pemain menyimpan.
-- config.ini grup CHEAT: unlock_stage, unlock_bab (default false). Flag Mobile Suit / pilot belum teridentifikasi dari dua save ini.
+- config.ini grup CHEAT: unlock_unit (256 unit status 2), unlock_stage (256 misi status 7, bintang 2); default false.
