@@ -318,3 +318,6 @@ Status: lolos cek sintaks; belum di-build.
 
 ## Koreksi: pengecualian mot hanya untuk dump2
 - m2c_aktif.txt (dump/) kembali semua modul termasuk mot; tools/ci/m2c_aktif_dump2.txt (m2c_* minus m2c_mot_*) dipakai gundam-nro-no-cache-2.yml lewat env M2C_AKTIF. Pemilihan: dump = 247 modul, dump2 = 75 modul.
+
+## dump2 dihapus
+- dump2/, gundam-nro-no-cache-2.yml dan m2c_aktif_dump2.txt dihapus atas permintaan. recompile.sh tetap mendukung M2C_AKTIF (opsional) dan pencarian m2c rekursif.

@@ -1,4 +1,0 @@
-# Modul m2c untuk gundam-nro-no-cache-2.yml (folder dump2/): tanpa modul mot.
-# Satu pola per baris, boleh pakai *; awalan ! = kecualikan.
-m2c_*
-!m2c_mot_*
