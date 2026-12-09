@@ -360,3 +360,6 @@ Log c26dd7ae: dengan unlock_all_stage=true (unit mati) stage bab 5 01dublin teta
 
 ## Cheat unlimited_boost (default mati)
 Dump boost (Gundam-Switch_1.zip): penuh 10000, setengah 4620, kosong 0 di u32 0x9296b9a0 (salinan kedua 0x964809f0); keduanya struct bertanda tangan tetap (w[2]=0x40258200, w[4]=0x3f666666, w[5]=0x3f800000, w[7]=0x3c003300, w[9]=0x3c00bb00, w[11]=0x24000100), hanya 2 kecocokan di seluruh heap sehingga musuh tidak ikut. Alamat di heap berubah tiap battle: thread latar mencari tanda tangan (0x90000000-0xA0000000, tiap 2 detik hanya bila alamat tersimpan tak cocok), switch_boost_tick() dipanggil tiap frame dari swap_window dan mengisi ulang ke 10000. Config unlimited_boost. Deskripsi unlock_all_stage diperbarui. Belum di-build, belum diuji di konsol; tanda tangan bisa berbeda untuk unit lain.
+
+## Cheat unlock_all_star (default mati)
+Analisis save (misi 1 sebelum/sesudah clear) + eboot (bintang di [0x815E2080]+0x4E5E+id*0x45+idx; ditulis 1 saat menang di 0x812C2332/0x812C25BC, jadi 2 setelah tampil): cheat terpisah mengisi bintang +2..+4 = 2 hanya untuk misi yang di save sudah berstatus != 0, sebelum cheat stage membuka misi lain. Terpisah supaya jika crash kembali penyebabnya jelas. Belum di-build, belum diuji di konsol.

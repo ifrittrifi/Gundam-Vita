@@ -9,8 +9,16 @@ static void gc_set(uint8_t *buf, uint64_t off, size_t n, uint64_t pos, uint8_t v
 }
 void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     static int logged;
-    int unit = switch_config("unlock_all_gundam"), stage = switch_config("unlock_all_stage");
-    if (!unit && !stage) return;
+    int unit = switch_config("unlock_all_gundam"), stage = switch_config("unlock_all_stage"), star = switch_config("unlock_all_star");
+    if (!unit && !stage && !star) return;
+    if (star)
+        /* bintang 1..3 = 2 (sudah didapat dan tampil) hanya untuk misi yang di save sudah punya status (bukan 0), dikerjakan SEBELUM cheat stage
+           membuka misi lain; slot tanpa misi tidak disentuh. Game sendiri menulis 1 saat menang lalu 2 setelah ditampilkan. */
+        for (uint32_t id = 1; id < 256; id++) {
+            uint64_t b = 0x4E5Cu + 0x45u * id;
+            if (b >= off && b < off + n && buf[b - off] != 0)
+                for (uint32_t k = 2; k <= 4; k++) gc_set(buf, off, n, b + k, 2);
+        }
     if (unit)
         /* hanya id 0..107: id tertinggi yang terisi di save Vita yang lengkap; slot di atasnya tidak punya data master */
         for (uint32_t id = 0; id <= 107; id++) gc_set(buf, off, n, 0x25Cu + 0x4Cu * id, 2);
@@ -22,7 +30,7 @@ void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
             uint64_t b = 0x4E5Cu + 0x45u * id;
             if (b >= off && b < off + n && buf[b - off] <= 4) buf[b - off] = 5;
         }
-    if (!logged) { logged = 1; fprintf(stderr, "[cheat] data0000.bin: unlock_all_gundam=%d unlock_all_stage=%d dipasang di memori (berkas SD tidak diubah)\n", unit, stage); }
+    if (!logged) { logged = 1; fprintf(stderr, "[cheat] data0000.bin: unlock_all_gundam=%d unlock_all_stage=%d unlock_all_star=%d dipasang di memori (berkas SD tidak diubah)\n", unit, stage, star); }
 }
 
 /* ---- boost tanpa batas (config unlimited_boost): gauge boost pemain = u32 di struct bertanda tangan tetap (dump 3 titik: 10000 penuh, 4620 setengah, 0 kosong).
