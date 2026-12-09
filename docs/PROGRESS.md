@@ -273,3 +273,4 @@ Status: lolos cek sintaks; belum di-build.
 - recompile.sh membaca m2c_*.elf dari dump/elf/ bila ada (cadangan: dump/). Runtime memuat modul m2c dari <aset game>/elf/ (Gundam-Switch/PCSE00915/elf), cadangan <aset game>/.
 - Zip 850a37fb (247 ELF) diperiksa: SEMUA masih terenkripsi (isi segmen acak, 78 berkas bahkan header program nol), hasil vita-unmake-fself pada SELF NPDRM. Tidak dimasukkan ke repo dan tidak dipakai untuk menggantikan 7 modul dump yang sudah terdekripsi (isinya berbeda; yang di dump valid dan sudah boot).
 - Hal berikut yang perlu diselesaikan saat ELF terdekripsi ada: semua modul berbasis vaddr 0x81000000 (sama dengan eboot), jadi perlu rencana alamat unik per modul sebelum direkompilasi.
+- recompile.sh kini melewati modul m2c yang gagal disiapkan (belum terdekripsi) alih-alih menghentikan build; modul inti tetap menghentikan build. dump/m2c_rts_ai_04_01_01.elf yang diunggah juga masih terenkripsi (header sama dengan zip).

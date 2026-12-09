@@ -17,7 +17,12 @@ MODS="libc libfiber libult libfios2 libSceJson libhttp adhoc_matching $M2C eboot
 ARGS=""
 for m in $MODS; do
     echo "== $m"
-    python3 "$REF/TOOLS/vita_elf_prep.py" "$(elf_of $m)" "$W/w_$m" --nid-db "$REF/THIRD_PARTY/vita-headers/db" > /dev/null
+    if ! python3 "$REF/TOOLS/vita_elf_prep.py" "$(elf_of $m)" "$W/w_$m" --nid-db "$REF/THIRD_PARTY/vita-headers/db" > /dev/null 2>&1; then
+        case $m in
+            m2c_*) echo "LEWAT $m: ELF belum terdekripsi atau rusak"; continue ;;
+            *) echo "GAGAL $m"; exit 1 ;;
+        esac
+    fi
     stop=""; extra=""; flag=""
     case $m in
         eboot) sed -i 's/^name\tmain$/name\teboot/' "$W/w_$m/module.txt"
