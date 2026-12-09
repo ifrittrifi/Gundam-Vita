@@ -274,3 +274,11 @@ Status: lolos cek sintaks; belum di-build.
 - Zip 850a37fb (247 ELF) diperiksa: SEMUA masih terenkripsi (isi segmen acak, 78 berkas bahkan header program nol), hasil vita-unmake-fself pada SELF NPDRM. Tidak dimasukkan ke repo dan tidak dipakai untuk menggantikan 7 modul dump yang sudah terdekripsi (isinya berbeda; yang di dump valid dan sudah boot).
 - Hal berikut yang perlu diselesaikan saat ELF terdekripsi ada: semua modul berbasis vaddr 0x81000000 (sama dengan eboot), jadi perlu rencana alamat unik per modul sebelum direkompilasi.
 - recompile.sh kini melewati modul m2c yang gagal disiapkan (belum terdekripsi) alih-alih menghentikan build; modul inti tetap menghentikan build. dump/m2c_rts_ai_04_01_01.elf yang diunggah juga masih terenkripsi (header sama dengan zip).
+
+## 247 modul m2c (zip PCSE00915dump)
+- Semua 247 ELF terdekripsi dan terbaca vita_elf_prep (60.940 fungsi); semuanya berbasis 0x81000000 sehingga saling bertumpukan dan menimpa eboot.
+- dump/elf/ berisi 247 ELF mentah; duplikat lama di dump/ dihapus (dump runtime lama berbeda alamat, ELF terenkripsi lama diganti).
+- tools/m2c_rebase.py: alamat unik per modul (0x82000000-0x86FD0000, urut nama, stabil). Dipakai recompile.sh sebelum vita_elf_prep.
+- Runtime (rt_host.c, patch add_m2c_rebase): bila vaddr ELF != seg0_vaddr tabel modul dan ELF punya PT_SCE_RELA, segmen digeser dan relokasi diterapkan di C. Diuji: identik byte-per-byte dengan keluaran vita_elf_prep pada 8 modul.
+- Ukuran: semua 247 modul = 1,8 GB C (ai 377 MB, mot 1,39 GB, rts 14 MB; eboot 98 MB) dan rekompilasi lokal 7 menit; kompilasi devkitA64 tidak muat satu build. tools/ci/m2c_aktif.txt memilih modul yang direkompilasi (default: 7 lama + semua rts, 188 MB C, 1 menit).
+- Menambah Mobile Suit = tambah baris di m2c_aktif.txt (ai + mot); ELF-nya harus ada di Gundam-Switch/PCSE00915/elf di SD.

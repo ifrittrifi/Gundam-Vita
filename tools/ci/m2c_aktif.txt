@@ -1,0 +1,10 @@
+# Modul m2c yang ikut direkompilasi (satu pola per baris, boleh pakai *). Semua ELF tetap disimpan di dump/elf.
+# Ukuran C hasil rekompilasi: modul ai ~4,4 MB, mot ~16 MB, rts ~0,2 MB per modul (semua 247 modul = 1,8 GB, terlalu besar untuk satu build).
+# Tambah baris untuk Mobile Suit yang ingin dimainkan, lalu bangun ulang.
+m2c_rts_ai_*
+m2c_ai_01gund_01rx78_1
+m2c_mot_01gund_01rx78_1
+m2c_ai_01gund_08czak_1
+m2c_mot_01gund_08czak_1
+m2c_ai_70zako_05zak2_1
+m2c_mot_70zako_05zak2_1

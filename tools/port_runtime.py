@@ -236,6 +236,87 @@ def add_surface_sync(out):
 
 
 
+def add_m2c_rebase(out):
+    """Modul m2c_*.elf asli semuanya berbasis 0x81000000. CI memberi tiap modul alamat unik (tools/m2c_rebase.py); pemuat runtime
+    menggeser segmen ke alamat itu (seg0_vaddr tabel modul) dan menerapkan relokasi PT_SCE_RELA sendiri, jadi ELF mentah di SD langsung terbaca."""
+    rt = os.path.join(out, "TOOLS", "recomp", "rt_host.c")
+    exact(rt, "/* memuat ELF modul Vita (dump terdekripsi", r'''static uint32_t gundam_rd(const uint8_t *p) { uint32_t v; memcpy(&v, p, 4); return v; }
+static void gundam_reloc(uint32_t code, uint32_t P, uint32_t V, const uint32_t *sv, const uint32_t *sm, int ns) {
+    int k = -1;
+    for (int i = 0; i < ns; i++) if (sv[i] <= P && P < sv[i] + sm[i]) { k = i; break; }
+    if (k < 0 || P - sv[k] >= sm[k] - 3) return;
+    uint8_t *m = MEM + P;
+    if (code == 2 || code == 38) memcpy(m, &V, 4);
+    else if (code == 3) { uint32_t v = V - P; memcpy(m, &v, 4); }
+    else if (code == 43 || code == 44) {
+        uint32_t v = code == 43 ? (V & 0xFFFF) : ((V >> 16) & 0xFFFF), ins = gundam_rd(m);
+        ins = (ins & 0xFFF0F000u) | ((v & 0xF000u) << 4) | (v & 0x0FFFu); memcpy(m, &ins, 4);
+    } else if (code == 47 || code == 48) {
+        uint32_t v = code == 47 ? (V & 0xFFFF) : ((V >> 16) & 0xFFFF);
+        uint16_t hi, lo; memcpy(&hi, m, 2); memcpy(&lo, m + 2, 2);
+        hi = (uint16_t)((hi & 0xFBF0u) | (((v >> 11) & 1) << 10) | ((v >> 12) & 0xF));
+        lo = (uint16_t)((lo & 0x8F00u) | (((v >> 8) & 7) << 12) | (v & 0xFF));
+        memcpy(m, &hi, 2); memcpy(m + 2, &lo, 2);
+    }
+}
+/* relokasi PT_SCE_RELA (format 0 panjang, format 1 pendek) dengan basis segmen yang sudah digeser delta; sama dengan vita_elf_prep.py */
+static int gundam_apply_rela(const uint8_t *b, uint32_t phoff, uint16_t phnum, uint32_t delta) {
+    uint32_t sv[8], sm[8]; int ns = 0;
+    for (int i = 0; i < phnum; i++) {
+        uint32_t p[8]; memcpy(p, b + phoff + 32 * i, 32);
+        if (p[0] == 1 && ns < 8) { sv[ns] = p[2] + delta; sm[ns] = p[5]; ns++; }
+    }
+    for (int i = 0; i < phnum; i++) {
+        uint32_t p[8]; memcpy(p, b + phoff + 32 * i, 32);
+        if (p[0] != 0x60000000u) continue;
+        const uint8_t *d = b + p[1]; uint32_t n = p[4], o = 0;
+        while (o + 4 <= n) {
+            uint32_t w0 = gundam_rd(d + o), fmt = w0 & 0xF, symseg = (w0 >> 4) & 0xF, code = (w0 >> 8) & 0xFF, datseg = (w0 >> 16) & 0xF;
+            uint32_t S, P, add, code2 = 0, dist2 = 0;
+            if (fmt == 1) {
+                if (o + 8 > n) return -1;
+                uint32_t w1 = gundam_rd(d + o + 4), off = ((w0 >> 20) & 0xFFF) | ((w1 & 0x3FF) << 12);
+                add = w1 >> 10; o += 8;
+                S = symseg < (uint32_t)ns ? sv[symseg] : 0; P = datseg < (uint32_t)ns ? sv[datseg] + off : 0xFFFFFFFFu;
+            } else if (fmt == 0) {
+                if (o + 12 > n) return -1;
+                code2 = (w0 >> 20) & 0xFF; dist2 = (w0 >> 28) & 0xF;
+                add = gundam_rd(d + o + 4); uint32_t off = gundam_rd(d + o + 8); o += 12;
+                S = symseg < (uint32_t)ns ? sv[symseg] : 0; P = datseg < (uint32_t)ns ? sv[datseg] + off : 0xFFFFFFFFu;
+            } else return -1;
+            gundam_reloc(code, P, S + add, sv, sm, ns);
+            if (code2) gundam_reloc(code2, P + dist2 * 2, S + add, sv, sm, ns);
+        }
+    }
+    return 0;
+}
+
+/* memuat ELF modul Vita (dump terdekripsi''')
+    exact(rt, "    int first = 1;\n    if (phnum) {\n", "    int first = 1; uint32_t rebase_delta = 0;\n    if (phnum) {\n")
+    exact(rt, r'''            if (first && expect_vaddr && p[2] != expect_vaddr) {
+                fprintf(stderr, "%s: vaddr segmen 0x%08X, diharapkan 0x%08X (file modul lain?)\n", path, p[2], expect_vaddr);
+                free(b); return -1;
+            }
+            first = 0;
+            memcpy(MEM + p[2], b + p[1], p[4]);
+            memset(MEM + p[2] + p[4], 0, p[5] - p[4]);
+''', r'''            if (first && expect_vaddr && p[2] != expect_vaddr) {
+                int has_rela = 0;
+                for (int j = 0; j < phnum; j++) { uint32_t t; memcpy(&t, b + phoff + 32 * j, 4); if (t == 0x60000000u) has_rela = 1; }
+                if (!has_rela) {
+                    fprintf(stderr, "%s: vaddr segmen 0x%08X, diharapkan 0x%08X (file modul lain?)\n", path, p[2], expect_vaddr);
+                    free(b); return -1;
+                }
+                rebase_delta = expect_vaddr - p[2];   /* ELF mentah (belum relokasi): geser ke alamat unik lalu relokasi */
+            }
+            first = 0;
+            memcpy(MEM + p[2] + rebase_delta, b + p[1], p[4]);
+            memset(MEM + p[2] + rebase_delta + p[4], 0, p[5] - p[4]);
+''')
+    exact(rt, "    free(b);\n    return 0;\n}\nint rt_load_image(",
+          '    if (rebase_delta && gundam_apply_rela(b, phoff, phnum, rebase_delta)) { fprintf(stderr, "%s: relokasi gagal\\n", path); free(b); return -1; }\n    free(b);\n    return 0;\n}\nint rt_load_image(')
+
+
 def move_shaders(out):
     """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
@@ -355,6 +436,7 @@ def main(ref, out, link):
          open(os.path.join(hle, "hle_libc_alloc.c"), "a", encoding="utf-8") as f:
         f.write(inc.read())
 
+    add_m2c_rebase(out)
     add_surface_sync(out)
     add_config_log(out)
     lock_surface_sync(out)
