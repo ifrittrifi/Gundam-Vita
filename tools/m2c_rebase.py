@@ -5,7 +5,7 @@ Hanya p_vaddr/p_paddr segmen PT_LOAD yang digeser; relokasi PT_SCE_RELA dihitung
 pemakaian: m2c_rebase.py <folder elf> <folder keluar>   -> keluar/*.elf (header digeser) dan keluar/bases.tsv"""
 import os, struct, sys
 
-START, LIMIT = 0x82000000, 0x8F000000
+START, LIMIT = 0x82100000, 0x8F000000   # eboot (data+bss) berakhir di 0x8207CF30
 
 def main():
     src, out = sys.argv[1], sys.argv[2]

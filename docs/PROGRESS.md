@@ -278,7 +278,7 @@ Status: lolos cek sintaks; belum di-build.
 ## 247 modul m2c (zip PCSE00915dump)
 - Semua 247 ELF terdekripsi dan terbaca vita_elf_prep (60.940 fungsi); semuanya berbasis 0x81000000 sehingga saling bertumpukan dan menimpa eboot.
 - dump/elf/ berisi 247 ELF mentah; duplikat lama di dump/ dihapus (dump runtime lama berbeda alamat, ELF terenkripsi lama diganti).
-- tools/m2c_rebase.py: alamat unik per modul (0x82000000-0x86FD0000, urut nama, stabil). Dipakai recompile.sh sebelum vita_elf_prep.
+- tools/m2c_rebase.py: alamat unik per modul (0x82100000-0x870D0000, urut nama, stabil). Dipakai recompile.sh sebelum vita_elf_prep.
 - Runtime (rt_host.c, patch add_m2c_rebase): bila vaddr ELF != seg0_vaddr tabel modul dan ELF punya PT_SCE_RELA, segmen digeser dan relokasi diterapkan di C. Diuji: identik byte-per-byte dengan keluaran vita_elf_prep pada 8 modul.
 - Ukuran: semua 247 modul = 1,8 GB C (ai 377 MB, mot 1,39 GB, rts 14 MB; eboot 98 MB) dan rekompilasi lokal 7 menit; kompilasi devkitA64 tidak muat satu build. tools/ci/m2c_aktif.txt memilih modul yang direkompilasi (default: 7 lama + semua rts, 188 MB C, 1 menit).
 - Menambah Mobile Suit = tambah baris di m2c_aktif.txt (ai + mot); ELF-nya harus ada di Gundam-Switch/PCSE00915/elf di SD.

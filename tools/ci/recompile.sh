@@ -30,7 +30,7 @@ if [ -f "$LIST" ]; then
     done
     M2C=$PICK
 fi
-# modul m2c semuanya berbasis 0x81000000: beri alamat unik (0x82000000 ke atas); pemuat runtime melakukan hal yang sama
+# modul m2c semuanya berbasis 0x81000000: beri alamat unik (0x82100000 ke atas, di atas akhir eboot 0x8207CF30); pemuat runtime melakukan hal yang sama
 python3 -I "$R/tools/m2c_rebase.py" "$ELFDIR" "$W/rb"
 elf_of() { case $1 in m2c_*) echo "$W/rb/$1.elf" ;; *) if [ -f "$DUMP/$1.elf" ]; then echo "$DUMP/$1.elf"; else echo "$R/dump/$1.elf"; fi ;; esac; }
 MODS="libc libfiber libult libfios2 libSceJson libhttp adhoc_matching $M2C eboot"
