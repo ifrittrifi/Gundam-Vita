@@ -374,6 +374,19 @@ def add_unlock_cheat(out):
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
 
+def add_mem_report(out):
+    """Baris [mem] di laporan [cpu] (tiap 600 frame): heap malloc yang benar-benar dipakai, bukan angka pesanan heap libnx."""
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    exact(sw, "#include <reent.h>\n", "#include <reent.h>\n#include <malloc.h>\n")
+    exact(sw, '    fprintf(stderr, "[cpu]%s\\n", !readable ? " tidak terbaca" : length ? text : " semua di bawah 3%");\n',
+          '    fprintf(stderr, "[cpu]%s\\n", !readable ? " tidak terbaca" : length ? text : " semua di bawah 3%");\n'
+          '    {\n        struct mallinfo mi = mallinfo();\n        u64 total = 0, used = 0;\n'
+          '        svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);\n        svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);\n'
+          '        fprintf(stderr, "[mem] malloc dipakai %u MB, heap malloc %u MB, bebas di heap malloc %u MB | proses terpesan %llu dari %llu MB\\n",\n'
+          '                (unsigned)((unsigned)mi.uordblks >> 20), (unsigned)((unsigned)mi.arena >> 20), (unsigned)((unsigned)mi.fordblks >> 20),\n'
+          '                (unsigned long long)(used >> 20), (unsigned long long)(total >> 20));\n    }\n')
+
+
 def move_shaders(out):
     """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
@@ -496,6 +509,7 @@ def main(ref, out, link):
 
     add_m2c_rebase(out)
     add_unlock_cheat(out)
+    add_mem_report(out)
     add_obj_cache(out)
     add_surface_sync(out)
     add_config_log(out)
