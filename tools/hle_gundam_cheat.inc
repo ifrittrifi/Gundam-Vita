@@ -111,7 +111,7 @@ static void *gb_thread(void *arg) {
 }
 /* isi ulang tiap 0,5 ms (bukan hanya sekali per frame) agar pengurangan oleh game tidak sempat terlihat di layar */
 /* kandidat gauge dari pelacak: alamat + nilai tertinggi yang pernah terlihat; diisi ulang oleh gb_fill_thread (maks 4) */
-static volatile uint32_t gb_cand_addr[4], gb_cand_max[4]; static volatile int gb_cand_n;
+static volatile uint32_t gb_cand_addr[32]; static volatile int gb_cand_n;
 static void *gb_fill_thread(void *arg) {
     (void)arg;
     fprintf(stderr, "[boost] isi-ulang 0,5 ms aktif\n"); fflush(stderr);
@@ -121,9 +121,10 @@ static void *gb_fill_thread(void *arg) {
             uint32_t a = gb_addr[i];
             if (gb_loose(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
         }
-        for (int i = 0; i < gb_cand_n && i < 4; i++) {
+        /* layout gauge boost (log 596b1ab): {maks, nilai, 0, maks} => w[-1] == w[2] == maks (0x1000), nilai <= maks */
+        for (int i = 0; i < gb_cand_n && i < 32; i++) {
             volatile uint32_t *w = (volatile uint32_t *)(MEM + gb_cand_addr[i]);
-            if (*w < gb_cand_max[i]) *w = gb_cand_max[i];
+            if (w[-1] == w[2] && w[-1] >= 0x800u && w[-1] <= 10000u && w[0] < w[-1]) w[0] = w[-1];
         }
     }
     return NULL;
@@ -138,10 +139,10 @@ static void *gb_trace_thread(void *arg) {
     fprintf(stderr, "[boost] pelacak aktif\n"); fflush(stderr);
     for (;;) {
         usleep(50000);
-        if (gb_count <= 0 || laporan >= 8) { base = 0; continue; }
+        if (gb_count <= 0) { base = 0; continue; }
         uint32_t nb = (gb_addr[0] & ~0xFFFu) - GT_N;
         const uint32_t *cur = (const uint32_t *)(MEM + nb);
-        if (nb != base) { base = nb; samples = 0; memcpy(prev, cur, sizeof prev); memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); memset(mx, 0, sizeof mx); continue; }
+        if (nb != base) { base = nb; gb_cand_n = 0; samples = 0; memcpy(prev, cur, sizeof prev); memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); memset(mx, 0, sizeof mx); continue; }
         for (uint32_t i = 0; i < 2 * GT_N / 4; i++) {
             uint32_t v = cur[i], o = prev[i];
             if (v != o) { if (v < o && v <= 10000u && o <= 10000u) dec[i]++; else inc[i]++; }
@@ -152,12 +153,14 @@ static void *gb_trace_thread(void *arg) {
             int n = 0;
             for (uint32_t i = 0; i < 2 * GT_N / 4 && n < 6; i++)
                 if (dec[i] >= 6 && dec[i] > inc[i] * 2 && nb + i * 4 != (gb_addr[0] & ~3u) ) {
-                    fprintf(stderr, "[boost] turun-terus %08x nilai=%u maks=%u turun=%u naik=%u | sekitar:", nb + i * 4, cur[i], mx[i], dec[i], inc[i]); n++;
-                    for (int k = -4; k < 8; k++) if (i + k >= 0 && i + k < 2 * GT_N / 4) fprintf(stderr, " %08x", cur[i + k]);
-                    fprintf(stderr, "\n");
-                    if (dec[i] >= 10 && mx[i] >= 50 && gb_cand_n < 4) {
+                    if (laporan < 8) {
+                        fprintf(stderr, "[boost] turun-terus %08x nilai=%u maks=%u turun=%u naik=%u | sekitar:", nb + i * 4, cur[i], mx[i], dec[i], inc[i]); n++;
+                        for (int k = -4; k < 8; k++) if (i + k >= 0 && i + k < 2 * GT_N / 4) fprintf(stderr, " %08x", cur[i + k]);
+                        fprintf(stderr, "\n");
+                    }
+                    if (dec[i] >= 6 && i >= 1 && i + 2 < 2 * GT_N / 4 && cur[i - 1] == cur[i + 2] && cur[i - 1] >= 0x800u && cur[i - 1] <= 10000u && cur[i] <= cur[i - 1] && gb_cand_n < 32) {
                         int dup = 0; for (int j = 0; j < gb_cand_n; j++) if (gb_cand_addr[j] == nb + i * 4) dup = 1;
-                        if (!dup) { gb_cand_max[gb_cand_n] = mx[i]; gb_cand_addr[gb_cand_n] = nb + i * 4; gb_cand_n++; fprintf(stderr, "[boost] kandidat %08x diisi ulang ke %u\n", nb + i * 4, mx[i]); }
+                        if (!dup) { gb_cand_addr[gb_cand_n] = nb + i * 4; gb_cand_n++; fprintf(stderr, "[boost] gauge boost %08x (maks %u) diisi ulang\n", nb + i * 4, cur[i - 1]); }
                     }
                 }
             if (n) laporan++;
@@ -248,7 +251,13 @@ static void *pool_watch_thread(void *arg) {
 }
 void switch_boost_tick(void) {
     static int on = -1;
-    static int pw;
+    static int pw, frame_no;
+    {   /* waktu startup: ms sejak main pada frame tertentu (bandingkan dengan [waktu] di awal log) */
+        extern long gundam_boot_ms(void);
+        static const int tandai[] = { 1, 30, 60, 120, 180, 240, 300, 420, 600, 900 };
+        frame_no++;
+        for (unsigned k = 0; k < sizeof tandai / sizeof *tandai; k++) if (frame_no == tandai[k]) fprintf(stderr, "[waktu] frame game %d: %ld ms sejak main\n", frame_no, gundam_boot_ms());
+    }
     if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); gundam_unlock_units_start(); }
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;
