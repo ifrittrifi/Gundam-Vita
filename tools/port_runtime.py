@@ -511,6 +511,17 @@ int main(int argc, char **argv) {
 ''')
     exact(mb, '        char p[1024]; snprintf(p, sizeof p, "%s/%s", vd, recomp_modules[i].image);\n',
           '        char p[1024]; gundam_elf_path(p, sizeof p, vd, recomp_modules[i].image);\n')
+    # pencatatan waktu startup (ms sejak main) supaya bagian yang lambat terlihat di log
+    exact(mb, "#include <string.h>\nstatic void gundam_elf_path",
+          "#include <string.h>\n#include <time.h>\nstatic long gundam_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long)(t.tv_sec * 1000 + t.tv_nsec / 1000000); }\nstatic void gundam_elf_path")
+    exact(mb, "    for (unsigned i = 0; i < recomp_module_count; i++) {\n        char p[1024]; gundam_elf_path",
+          "    const long t_awal = gundam_ms();\n    for (unsigned i = 0; i < recomp_module_count; i++) {\n        char p[1024]; gundam_elf_path")
+    exact(mb, "    hle_init_vars();\n",
+          "    fprintf(stderr, \"[waktu] muat %u image ELF: %ld ms\\n\", recomp_module_count, gundam_ms() - t_awal);\n    hle_init_vars();\n")
+    exact(mb, "    static CPU c;\n",
+          "    fprintf(stderr, \"[waktu] init GXM selesai: %ld ms sejak main\\n\", gundam_ms() - t_awal);\n    static CPU c;\n")
+    exact(mb, "        recomp_modules[i].start(&c);\n",
+          "        const long t_mod = gundam_ms();\n        recomp_modules[i].start(&c);\n        if (gundam_ms() - t_mod >= 200 || !strcmp(recomp_modules[i].name, \"eboot\")) fprintf(stderr, \"[waktu] module_start %s: %ld ms (total %ld ms)\\n\", recomp_modules[i].name, gundam_ms() - t_mod, gundam_ms() - t_awal);\n")
 
     patch(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"),
           {"Senran Kagura: Estival Versus": "Mobile Suit Gundam: Extreme VS Force", "SenranEV-Vita": "Gundam-Vita",

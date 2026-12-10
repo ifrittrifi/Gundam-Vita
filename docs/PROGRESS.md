@@ -430,3 +430,6 @@ DataSave mulai/selesai pada 151018/151071 ms: daftar 2562 blok "ok" di keduanya;
 ### Log battle (save X, build 28326ed) — crash alokator teratasi dengan perbaikan pool
 Pool rusak pada 131247 ms (blok 90488b90 tertimpa {0x18,0,0,0,0,0}), pemantau mencatat "[pool] diperbaiki: daftar dipotong di 90488b90, 770 blok, jumlah kosong=762" dan "daftar valid lagi"; game lalu masuk battle (stage 05zedan), selesai battle (PrxManager::Pop) dan menyimpan lagi tanpa crash. Penyebab asli kerusakan (blok bebas tertimpa game) tetap belum diketahui; ini penanggulangan.
 Boost: struct hasil signature hanya 1 (92c7ef40/96313780, hilang) = salah deteksi. Pelacak menemukan kata yang terus turun di alamat tetap 92c73920 pada dua run (nilai 104->10->0 dan 28->0). Ditambah: log nilai maks + 12 kata sekitar dan pengisian ulang kandidat (maks 4) ke nilai maks. Belum di-build.
+
+### Startup lambat
+Belum ada data waktu per tahap. Ditambah log "[waktu]" di main_boot.c: lama memuat semua image ELF, init GXM, dan tiap module_start yang >=200 ms (serta eboot). Belum di-build.
