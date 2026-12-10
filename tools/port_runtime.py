@@ -385,7 +385,10 @@ def add_save_log(out):
     f = os.path.join(out, "TOOLS", "recomp", "hle", "hle_appdlg.c")
     exact(f, "    uint32_t slot = c->r[0], files = c->r[1], num = c->r[2], req = STACK_ARG(c, 0);\n",
           "    uint32_t slot = c->r[0], files = c->r[1], num = c->r[2], req = STACK_ARG(c, 0);\n"
-          "    fprintf(stderr, \"[save] DataSave slot=%u num=%u\\n\", slot ? LD32(slot) : 0xFFFFFFFFu, num);\n")
+          "    fprintf(stderr, \"[save] DataSave slot=%u num=%u\\n\", slot ? LD32(slot) : 0xFFFFFFFFu, num);\n"
+          "    { void gundam_pool_tag(const char *); gundam_pool_tag(\"DataSave mulai\"); }\n")
+    exact(f, "        if (!slot_write(id, sp)) RET(APPUTIL_ERR_NO_SPACE);\n    }\n    RET(0);\n}\nvoid hlen_sceAppUtilSaveDataDataRemove",
+          "        if (!slot_write(id, sp)) RET(APPUTIL_ERR_NO_SPACE);\n    }\n    { void gundam_pool_tag(const char *); gundam_pool_tag(\"DataSave selesai\"); }\n    RET(0);\n}\nvoid hlen_sceAppUtilSaveDataDataRemove")
     exact(f, "        char p[1024]; if (!LD32(it) || !save_path(GSTR(LD32(it)), p, sizeof p)) RET(APPUTIL_ERR_PARAM);\n        make_parents(p);\n",
           "        char p[1024]; if (!LD32(it) || !save_path(GSTR(LD32(it)), p, sizeof p)) { fprintf(stderr, \"[save] jalur ditolak: %s\\n\", LD32(it) ? GSTR(LD32(it)) : \"(null)\"); RET(APPUTIL_ERR_PARAM); }\n"
           "        fprintf(stderr, \"[save] item %u: %s ukuran=%u offset=%llu mode=%u\\n\", i, p, size, (unsigned long long)off, mode);\n        make_parents(p);\n")

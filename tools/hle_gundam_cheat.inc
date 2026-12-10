@@ -140,9 +140,26 @@ static void *gb_trace_thread(void *arg) {
 }
 /* diagnostik crash alokator: halaman pool 16-byte di 0x90480000 selalu rusak (kepala daftar blok kosong = 0x18) pada crash stage;
    pantau headernya tiap 0,2 ms dan catat saat pertama kali tidak valid, supaya langkah loading penyebabnya terlihat dari urutan log. */
+static struct timespec pool_t0;
+/* telusuri daftar blok kosong halaman 0x90480000; kembalikan jumlah blok valid, *bad=1 bila rusak */
+static int pool_walk(int *bad) {
+    const uint32_t pg = 0x90480000u; int n = 0; *bad = 0;
+    uint32_t node = *(const volatile uint32_t *)(MEM + pg + 8);
+    while (node != 0 && n < 8192) {
+        if (node < pg + 0x10 || node >= pg + 0x10000u || (node & 3)) { *bad = 1; break; }
+        n++; node = *(const volatile uint32_t *)(MEM + node);
+    }
+    return n;
+}
+/* dipanggil dari HLE (hle_appdlg.c) agar urutan DataSave terhadap kerusakan pool terlihat di log */
+void gundam_pool_tag(const char *tag) {
+    struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); int bad; int n = pool_walk(&bad);
+    fprintf(stderr, "[pool] %ld ms: %s daftar=%d blok %s\n",
+            (long)((t.tv_sec - pool_t0.tv_sec) * 1000 + (t.tv_nsec - pool_t0.tv_nsec) / 1000000), tag, n, bad ? "RUSAK" : "ok");
+}
 static void *pool_watch_thread(void *arg) {
     (void)arg;
-    const uint32_t pg = 0x90480000u; int lapor = 0; struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
+    const uint32_t pg = 0x90480000u; int lapor = 0; clock_gettime(CLOCK_MONOTONIC, &pool_t0); struct timespec t0 = pool_t0;
     static uint32_t prev[4096]; int nprev = 0;
     fprintf(stderr, "[pool] pemantau halaman %08x aktif (v2: telusuri daftar blok kosong)\n", pg); fflush(stderr);
     for (;;) {

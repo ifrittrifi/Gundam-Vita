@@ -420,3 +420,6 @@ Uji pengguna: save X (253 misi status 7) crash, Y (status 5 + bintang penuh) nor
 
 ### Log pool (save X, build 1bd91b3)
 Header 90480000 pertama kali rusak (kepala daftar kosong=0x18) pada 238018 ms, beberapa frame setelah game memuat `sim:01stg/04broken/01newyark/pattern01/01stg_04broken_01newyark_pattern01_event.tbb`; crash segera setelahnya (f_81046198+0x84c, pemanggil f_813BE2E4 <- f_812A6B8C). Pemantau v2 menelusuri seluruh daftar blok kosong tiap 0,1 ms dan mencatat blok terakhir yang valid + isi sekitarnya, serta apakah blok itu ada di daftar sebelumnya. Belum di-build.
+
+### Log pool v2 (save X, build 1712cbf)
+Daftar blok kosong pool 90480000 rusak pada 136614 ms (bukan saat memuat tbb), dekat DataSave ke-3 (swap#3669). Blok 90488b80 (kosong, diisi fefefefe) tertimpa 24 byte: 0x18 lalu 5 word nol -> next=0x18. Penanda "[pool] ... DataSave mulai/selesai daftar=N blok ok/RUSAK" ditambah di HLE DataSave untuk melihat apakah rusak sebelum/sesudah panggilan HLE. Belum di-build.
