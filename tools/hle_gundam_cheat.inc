@@ -82,15 +82,15 @@ static int gb_loose(uint32_t a) {
 }
 /* gauge boost layout {ffffffff,0,0,maks, NILAI,0,maks,0, ffffffff x4} (log 596b1ab dan 0267ab4d; maks 0x1000). Dipindai langsung dari heap, tidak
    bergantung pada struct pemain (pada battle struct acuan lama tidak ditemukan sehingga pelacak berhenti dan tidak ada yang diisi). */
-static volatile uint32_t gb2_addr[64]; static volatile int gb2_n;
+static volatile uint32_t gb2_addr[512]; static volatile int gb2_n;
 static int gb_sig2(uint32_t a) {
     const uint32_t *w = (const uint32_t *)(MEM + a);
     return w[-1] == w[2] && w[-1] >= 0x800u && w[-1] <= 10000u && w[0] <= w[-1] && w[1] == 0 && w[3] == 0 && w[-2] == 0 && w[-3] == 0
         && w[-4] == 0xffffffffu && w[4] == 0xffffffffu && w[5] == 0xffffffffu && w[6] == 0xffffffffu && w[7] == 0xffffffffu;
 }
 static void gb_scan2(void) {
-    uint32_t found[64]; int n = 0;
-    for (uint32_t a = 0x90000010u; a < 0xB0000000u - 0x40u && n < 64; a += 4) {
+    uint32_t found[512]; int n = 0;
+    for (uint32_t a = 0x90000010u; a < 0xB0000000u - 0x40u && n < 512; a += 4) {
         const uint32_t *w = (const uint32_t *)(MEM + a);
         if (w[4] == 0xffffffffu && w[7] == 0xffffffffu && w[1] == 0 && w[3] == 0 && w[-1] == w[2] && gb_sig2(a)) found[n++] = a;
     }
@@ -146,7 +146,7 @@ static void *gb_fill_thread(void *arg) {
             uint32_t a = gb_addr[i];
             if (gb_loose(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
         }
-        for (int i = 0; i < gb2_n && i < 64; i++) {
+        for (int i = 0; i < gb2_n && i < 512; i++) {
             const uint32_t a = gb2_addr[i];
             if (gb_sig2(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < w[-1]) w[0] = w[-1]; }
         }
