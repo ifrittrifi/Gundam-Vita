@@ -405,3 +405,6 @@ Struct gauge DITEMUKAN (92acb9a0 dan 966a09f0) tetapi bergantian ditemukan/hilan
 
 ## Boost, log 3dbeb5e7
 Log kandidat: w[7]/w[11] BERBEDA antar unit (pemain kali ini 5555ff00/7f000101, sebelumnya aaaaaa00/aa000101), jadi tanda tangan lama gagal. Struct pemain tetap di 0x92acb9a0 (+ salinan heap); unit AI memakai w[12..15]=0.15f (3e19999a) sedangkan pemain 1.0f. Tanda tangan baru: w0<=10000,w1=w3=0,w4 float 0.5..1,w5=1.0f,w6<=3,w8..10=0,w12..15=1.0f; diuji pada 3 dump update: tepat 2 kecocokan (0x92acb9a0, 0x953909f0) dengan nilai 10000/3320/0. Belum di-build.
+
+## Boost: isi ulang cepat
+Pengguna melaporkan pengurangan gauge terlihat. Ditambah thread isi-ulang tiap 0,5 ms (selain tick per frame) agar pengurangan tidak sempat tampil. Belum di-build.

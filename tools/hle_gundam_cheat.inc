@@ -90,12 +90,24 @@ static void *gb_thread(void *arg) {
     }
     return NULL;
 }
+/* isi ulang tiap 0,5 ms (bukan hanya sekali per frame) agar pengurangan oleh game tidak sempat terlihat di layar */
+static void *gb_fill_thread(void *arg) {
+    (void)arg;
+    for (;;) {
+        usleep(500);
+        for (int i = 0; i < gb_count; i++) {
+            uint32_t a = gb_addr[i];
+            if (gb_loose(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
+        }
+    }
+    return NULL;
+}
 void switch_boost_tick(void) {
     static int on = -1;
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;
         fprintf(stderr, "[boost] hook swap aktif, unlimited_boost=%d (build 171f59e+)\n", on); fflush(stderr);
-        if (on) { pthread_t t; pthread_create(&t, NULL, gb_thread, NULL); pthread_detach(t); }
+        if (on) { pthread_t t, t2; pthread_create(&t, NULL, gb_thread, NULL); pthread_detach(t); pthread_create(&t2, NULL, gb_fill_thread, NULL); pthread_detach(t2); }
     }
     if (!on) return;
     for (int i = 0; i < gb_count; i++) {
