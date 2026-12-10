@@ -84,3 +84,10 @@ void switch_boost_tick(void) {
         if (gb_sig(a)) { uint32_t *w = (uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
     }
 }
+
+/* menutup fd baca data0000.bin yang masih terbuka (dipakai sceAppUtilSaveDataDataSave sebelum menulis); mengembalikan jumlah yang ditutup */
+int gundam_release_save_fds(void) {
+    int n = 0;
+    for (int i = 1; i < MAX_FD; i++) if (fds[i] && savefd[i]) { close(fds[i] - 1); fds[i] = 0; savefd[i] = 0; n++; }
+    return n;
+}

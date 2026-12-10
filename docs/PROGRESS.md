@@ -383,3 +383,7 @@ Log 0dcd0195: semua lib dan 273 modul m2c termuat dan module_start-nya selesai (
 
 ## Cheat unlock_stage_full (default mati)
 Permintaan: buka semua stage seperti save lengkap. Cheat terpisah: status 7 + bintang +2..+4 = 2 pada id 1..255 kecuali 55 (pola save Vita lengkap: 254 misi 7, slot 0 = 0, slot 55 = 15). Versi ini dulu crash di eboot lama (kecurigaan: save versi update dibaca eboot lama); perlu diuji ulang di eboot update. unlock_all_stage (hanya buka misi terkunci) tetap ada. Belum di-build, belum diuji di konsol.
+
+## Autosave gagal (errno 5) dan crash unlock_stage_full di eboot update
+- Log 5c77a51f: [save] gagal buka sdmc:/switch/Gundam-Switch/savedata/data0000.bin (errno 5) pada tiap DataSave (ukuran 596872). Dugaan: fd baca data0000.bin (open savedata0:data0000.bin -> 11) masih terbuka; FAT Switch menolak buka tulis. Perbaikan: bila buka tulis gagal, gundam_release_save_fds() menutup fd baca savedata milik HLE lalu mencoba lagi sekali. Belum di-build, belum diuji.
+- Crash NULL deref di f_81046198 (alokator, [r8+8]=0x18) kembali muncul di eboot update dengan unlock_stage_full=true: jadi bukan soal versi eboot lama. Pola status 7 + bintang saja tidak cukup meniru save lengkap (area koleksi 0x49EC4.., record 0x4A204.., flag event 0x4A564.. juga berbeda di save lengkap). Cheat tetap default mati.

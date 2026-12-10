@@ -389,8 +389,13 @@ def add_save_log(out):
     exact(f, "        char p[1024]; if (!LD32(it) || !save_path(GSTR(LD32(it)), p, sizeof p)) RET(APPUTIL_ERR_PARAM);\n        make_parents(p);\n",
           "        char p[1024]; if (!LD32(it) || !save_path(GSTR(LD32(it)), p, sizeof p)) { fprintf(stderr, \"[save] jalur ditolak: %s\\n\", LD32(it) ? GSTR(LD32(it)) : \"(null)\"); RET(APPUTIL_ERR_PARAM); }\n"
           "        fprintf(stderr, \"[save] item %u: %s ukuran=%u offset=%llu mode=%u\\n\", i, p, size, (unsigned long long)off, mode);\n        make_parents(p);\n")
+    # Di Switch (FAT) membuka data0000.bin untuk tulis gagal (errno 5) selama masih ada fd baca ke berkas yang sama; versi update menyimpan
+    # sementara fd baca itu masih terbuka. Gagal buka -> lepas fd baca savedata milik HLE lalu coba lagi satu kali.
     exact(f, "        int fd = open(p, O_WRONLY | O_CREAT, 0666); if (fd < 0) RET(APPUTIL_ERR_NO_SPACE);\n",
-          "        int fd = open(p, O_WRONLY | O_CREAT, 0666); if (fd < 0) { fprintf(stderr, \"[save] gagal buka %s (errno %d)\\n\", p, errno); RET(APPUTIL_ERR_NO_SPACE); }\n")
+          "        int gundam_release_save_fds(void);\n"
+          "        int fd = open(p, O_WRONLY | O_CREAT, 0666);\n"
+          "        if (fd < 0) { int e0 = errno, nrel = gundam_release_save_fds(); fprintf(stderr, \"[save] buka %s gagal (errno %d), lepas %d fd baca savedata lalu ulang\\n\", p, e0, nrel); if (nrel) fd = open(p, O_WRONLY | O_CREAT, 0666); }\n"
+          "        if (fd < 0) { fprintf(stderr, \"[save] gagal buka %s (errno %d)\\n\", p, errno); RET(APPUTIL_ERR_NO_SPACE); }\n")
     exact(f, "        if (close(fd) || bad) RET(APPUTIL_ERR_NO_SPACE);\n",
           "        if (close(fd) || bad) { fprintf(stderr, \"[save] gagal tulis %s (errno %d)\\n\", p, errno); RET(APPUTIL_ERR_NO_SPACE); }\n")
 
