@@ -452,3 +452,7 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Boost: gauge nyata punya layout {maks=0x1000, nilai, 0, maks} (9027ea24: 3589->2876->2139, turun=60 naik=0). 4 slot kandidat sebelumnya terisi nilai lain (0x1333/0x333 dst, bukan boost). Kini kandidat hanya didaftarkan bila w[-1]==w[2]==maks (0x800..10000) dan nilai<=maks; slot 32; diisi ulang ke w[-1]; daftar direset tiap battle baru. Belum di-build.
 - Startup: [waktu] muat 281 ELF 2254 ms, GXM 2524 ms; sisanya di dalam eboot (module_start eboot tidak kembali). Ditambah "[waktu] frame game N: ms sejak main" (N=1,30,60,...,900). Belum di-build.
 - Bug visual (screenshot Force-Command/Area Search: panel UI hilang): terjadi pada adegan ADV yang sama dengan kerusakan pool (daftar rusak 403316 ms, setelah DataSave 403040 ms); dugaan: objek UI dibebaskan terlalu dini (use-after-free) -> panel tidak tergambar; penyebab asli belum diketahui. dump_memori=true aktif saat itu (L3+R3 menjeda renderer).
+
+### Jejak thread saat pool rusak
+- Dump log 4: tulisan 24 byte {0x18,0,0,0,0,0} di 0x9048f840 (melintasi 2 blok 16-byte), tidak ada penunjuk ke blok itu di heap; hanya satu halaman pool dengan header 0x902100c0. Fungsi free pool tidak ketemu di eboot lewat pola memset 0xfe / header halaman / konstruktor 0x18.
+- Ditambah gundam_stack_snapshot (switch_hang.inc): saat pemantau pool mendeteksi daftar rusak, semua thread dijeda sebentar dan jejak fungsi guest (f_XXXXXXXX+off) ditulis ke log dengan awalan "[pool-jejak]". Fungsi di jejak itu = kandidat penulis. Belum di-build.

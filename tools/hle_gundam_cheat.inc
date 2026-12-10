@@ -205,6 +205,7 @@ static void *pool_watch_thread(void *arg) {
             node = *(const volatile uint32_t *)(MEM + node);
         }
         if (bad) {
+            if (lapor < 3) { extern void gundam_stack_snapshot(const char *); gundam_stack_snapshot("pool-jejak"); }
             if (lapor++ < 3) {
                 struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
                 fprintf(stderr, "[pool] %ld ms: daftar rusak setelah %d blok, nilai buruk=%08x, sebelumnya %d blok\n",

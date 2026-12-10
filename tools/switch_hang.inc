@@ -50,6 +50,47 @@ static void gw_dump(int sample) {
     fsync(fileno(stderr));
 }
 
+/* Jejak semua thread sekarang juga (tanpa tidur): dipakai pemantau pool saat kerusakan terdeteksi, supaya terlihat fungsi guest
+   yang sedang berjalan (penulis blok yang sudah dibebaskan biasanya masih dekat). Dipanggil dari thread lain, aman dipanggil berulang. */
+void gundam_stack_snapshot(const char *tag) {
+    static Handle handles[MAX_TRACKED];
+    static struct { char name[32]; unsigned n; u64 pc[GW_DEPTH]; } sn[MAX_TRACKED];
+    unsigned count;
+    mutexLock(&tracked_lock);
+    count = tracked_count;
+    for (unsigned i = 0; i < count; i++) { handles[i] = tracked[i].handle; memcpy(sn[i].name, tracked[i].name, 32); }
+    mutexUnlock(&tracked_lock);
+    if (!prof_syms_state) prof_load_symbols();
+    for (unsigned i = 0; i < count; i++) {
+        ThreadContext ctx; sn[i].n = 0;
+        if (handles[i] == threadGetCurHandle()) continue;
+        if (R_FAILED(svcSetThreadActivity(handles[i], ThreadActivity_Paused))) continue;
+        if (R_SUCCEEDED(svcGetThreadContext3(&ctx, handles[i]))) {
+            u64 fp = ctx.fp; const u64 sp = ctx.sp;
+            sn[i].pc[sn[i].n++] = ctx.pc.x;
+            sn[i].pc[sn[i].n++] = ctx.lr;
+            while (sn[i].n < GW_DEPTH && !(fp & 15) && fp >= sp && fp - sp < 0x100000) {
+                const u64 up = ((u64 *)fp)[0];
+                sn[i].pc[sn[i].n++] = ((u64 *)fp)[1];
+                if (up <= fp) break;
+                fp = up;
+            }
+        }
+        svcSetThreadActivity(handles[i], ThreadActivity_Runnable);
+    }
+    for (unsigned i = 0; i < count; i++) {
+        if (!sn[i].n) continue;
+        fprintf(stderr, "[%s] %s |", tag, sn[i].name);
+        for (unsigned k = 0; k < sn[i].n; k++) {
+            const int s = prof_syms_state > 0 ? prof_find(sn[i].pc[k]) : -1;
+            if (s >= 0) fprintf(stderr, " %s+0x%llx", prof_syms[s].name, (unsigned long long)(sn[i].pc[k] - prof_slide - prof_syms[s].addr));
+            else fprintf(stderr, " 0x%llx", (unsigned long long)sn[i].pc[k]);
+        }
+        fputc('\n', stderr);
+    }
+    fflush(stderr);
+}
+
 static void gw_thread(void *arg) {
     (void)arg;
     unsigned last = 0, quiet = 0, episodes = 0;
