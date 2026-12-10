@@ -9,14 +9,14 @@ extern int switch_config(const char *key);
 static void gc_set(uint8_t *buf, uint64_t off, size_t n, uint64_t pos, uint8_t v) {
     if (pos >= off && pos < off + n) buf[pos - off] = v;
 }
-/* Satu cheat "unlock_all" (menggantikan unlock_all_gundam / unlock_all_stage / unlock_all_star / unlock_stage_full), meniru save Vita yang lengkap:
+/* Satu cheat "unlock_everything" (menggantikan unlock_all_gundam / unlock_all_stage / unlock_all_star / unlock_stage_full), meniru save Vita yang lengkap:
    - misi id 1..255: status 7 (id 55 = 15, nilai khusus), bintang 1..3 = 2 (dicek pada save lengkap: 254 slot status 7 + slot 55 = 15, semua bintang 2);
    - flag event 0x4A564+id = 1 untuk id yang diset pada save lengkap (1, 5, 8, 12, 13, 15, 18);
    - unit: saat berkas dibaca, id 0..107 (yang terisi pada save lengkap) status 2 bila masih 0; sisanya oleh gundam_unlock_units_thread di bawah,
      yang membaca jumlah unit dari data master game (tabel di [0x8156B144], +0xC = jumlah) setelah master dimuat. */
 void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     static int logged;
-    if (!switch_config("unlock_all")) return;
+    if (!switch_config("unlock_everything")) return;
     for (uint32_t id = 1; id < 256; id++) {
         uint64_t b = 0x4E5Cu + 0x45u * id;
         gc_set(buf, off, n, b, id == 55 ? 15 : 7);
@@ -29,7 +29,7 @@ void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
         if (b >= off && b < off + n && buf[b - off] == 0) buf[b - off] = 2;
         gc_set(buf, off, n, 0x49EC4u + id, 2);
     }
-    if (!logged) { logged = 1; fprintf(stderr, "[cheat] unlock_all: 255 misi clear + bintang penuh, unit 0..107 tersedia (di memori; berkas SD tidak diubah)\n"); }
+    if (!logged) { logged = 1; fprintf(stderr, "[cheat] unlock_everything: 255 misi clear + bintang penuh, unit 0..107 tersedia (di memori; berkas SD tidak diubah)\n"); }
 }
 #include <pthread.h>
 #include <unistd.h>
@@ -55,7 +55,7 @@ static void *gundam_unlock_units_thread(void *arg) {
     return NULL;
 }
 void gundam_unlock_units_start(void) {
-    if (!switch_config("unlock_all")) return;
+    if (!switch_config("unlock_everything")) return;
     pthread_t t; pthread_create(&t, NULL, gundam_unlock_units_thread, NULL); pthread_detach(t);
 }
 

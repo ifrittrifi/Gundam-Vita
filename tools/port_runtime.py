@@ -58,7 +58,7 @@ def remove_cheats(out):
           "int seen_resolution = 0, old_format = 0;")
     # config.ini lama yang masih memuat bagian cheat ditulis ulang tanpa bagian itu
     cut(setup, "            /* nama lama: nilainya dipakai,", '            if (!strcmp(key, "resolution")) {',
-        """            if (!strcmp(key, "max_zeni") || !strcmp(key, "unlock_everything") || !strcmp(key, "unlimited_ultimate") ||
+        """            if (!strcmp(key, "max_zeni") || !strcmp(key, "unlimited_ultimate") ||
                 !strcmp(key, "cheat_dump") || !strncmp(key, "health_regen", 12)) { old_format = 1; continue; }
 """)
     cut(setup, '            if (!strcmp(key, "health_regen_interval")) {', "            for (unsigned i = 0; i < CONFIG_COUNT; i++) {\n                if")
@@ -345,7 +345,7 @@ fi""")
 
 
 def add_unlock_cheat(out):
-    """Cheat buka-kunci di memori (config: unlock_all_gundam, unlock_all_stage): isi data0000.bin dipatch sesudah dibaca ke memori game."""
+    """Cheat buka-kunci di memori (config: unlock_everything): isi data0000.bin dipatch sesudah dibaca ke memori game."""
     tools = os.path.dirname(os.path.abspath(__file__))
     io = os.path.join(out, "TOOLS", "recomp", "hle", "hle_io.c")
     exact(io, "#define MAX_FD 256\nstatic int fds[MAX_FD];\n",
@@ -372,7 +372,7 @@ def add_unlock_cheat(out):
     exact(sw, "enum { DISPLAY, PERFORMANCE, DIAGNOSTICS, GROUP_COUNT };", "enum { DISPLAY, PERFORMANCE, CHEAT, DIAGNOSTICS, GROUP_COUNT };")
     exact(sw, '"PERFORMANCE", "DIAGNOSTICS (biarkan false saat bermain biasa)"', '"PERFORMANCE", "CHEAT (hanya di memori; berkas save tidak berubah sampai kamu menyimpan game)", "DIAGNOSTICS (biarkan false saat bermain biasa)"')
     exact(sw, '    { "profil_pc", 0, DIAGNOSTICS,',
-          '    { "unlock_all", 0, CHEAT, "true = semua stage clear + bintang penuh (255 misi) dan semua Gundam di data master terbuka, seperti save lengkap (hanya di memori)" },\n'
+          '    { "unlock_everything", 0, CHEAT, "true = semua stage clear + bintang penuh (255 misi) dan semua Gundam di data master terbuka, seperti save lengkap (hanya di memori)" },\n'
           '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
