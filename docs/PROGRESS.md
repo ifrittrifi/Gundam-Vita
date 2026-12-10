@@ -411,3 +411,6 @@ Pengguna melaporkan pengurangan gauge terlihat. Ditambah thread isi-ulang tiap 0
 
 ## Boost: pelacak nilai turun-terus
 Dump memori tidak bisa dipakai saat boost ditahan (proses dump menjeda game). Ditambah thread pelacak (hanya saat unlimited_boost=true): tiap 50 ms menyalin jendela +-1 MB di sekitar struct pemain, menghitung kata (<=10000) yang terus turun selama ~3 detik, dan mencatat "[boost] turun-terus <addr> nilai=.. turun=.. naik=.." (maks 8 laporan). Dipakai untuk menemukan gauge "hidup" bila refill struct lama tidak terlihat saat boost ditahan. Belum di-build.
+
+## Boost, log abb6b633 (stage 04broken, tanpa crash)
+Struct ditemukan 8 (95ecce00 95ecda10, jarak 0xC10 = satu per unit); battle berjalan ~50 detik tanpa crash, tetapi tidak ada baris pelacak sehingga tidak jelas apakah build memuat pelacak/isi-ulang cepat. Ditambah log "[boost] pelacak aktif", "[boost] isi-ulang 0,5 ms aktif", "[boost] pelacak hidup: ..." dan kriteria turun-terus dilonggarkan (dec>=6, dec>2*inc). Dugaan: w[0] pada struct hanya menyimpan nilai saat boost tidak dipakai (cocok dengan pengamatan pengguna: isi ulang tertunda saat boost dipakai); gauge hidup ada di tempat lain. Belum di-build.

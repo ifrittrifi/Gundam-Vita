@@ -94,6 +94,7 @@ static void *gb_thread(void *arg) {
 /* isi ulang tiap 0,5 ms (bukan hanya sekali per frame) agar pengurangan oleh game tidak sempat terlihat di layar */
 static void *gb_fill_thread(void *arg) {
     (void)arg;
+    fprintf(stderr, "[boost] isi-ulang 0,5 ms aktif\n"); fflush(stderr);
     for (;;) {
         usleep(500);
         for (int i = 0; i < gb_count; i++) {
@@ -109,7 +110,8 @@ static void *gb_fill_thread(void *arg) {
 static void *gb_trace_thread(void *arg) {
     (void)arg;
     static uint32_t prev[2 * GT_N / 4]; static uint16_t dec[2 * GT_N / 4], inc[2 * GT_N / 4];
-    uint32_t base = 0; int samples = 0, laporan = 0;
+    uint32_t base = 0; int samples = 0, laporan = 0, sepi = 0;
+    fprintf(stderr, "[boost] pelacak aktif\n"); fflush(stderr);
     for (;;) {
         usleep(50000);
         if (gb_count <= 0 || laporan >= 8) { base = 0; continue; }
@@ -124,10 +126,12 @@ static void *gb_trace_thread(void *arg) {
         if (++samples >= 60) {   /* ~3 detik */
             int n = 0;
             for (uint32_t i = 0; i < 2 * GT_N / 4 && n < 6; i++)
-                if (dec[i] >= 10 && inc[i] <= 3 && nb + i * 4 != (gb_addr[0] & ~3u) ) {
+                if (dec[i] >= 6 && dec[i] > inc[i] * 2 && nb + i * 4 != (gb_addr[0] & ~3u) ) {
                     fprintf(stderr, "[boost] turun-terus %08x nilai=%u turun=%u naik=%u\n", nb + i * 4, cur[i], dec[i], inc[i]); n++;
                 }
-            if (n) { laporan++; fflush(stderr); }
+            if (n) laporan++;
+            else if (sepi++ < 6) fprintf(stderr, "[boost] pelacak hidup: struct=%d, belum ada nilai yang turun-terus\n", gb_count);
+            fflush(stderr);
             samples = 0; memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc);
         }
     }
