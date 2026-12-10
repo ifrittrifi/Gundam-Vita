@@ -50,14 +50,16 @@ void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
 static volatile uint32_t gb_addr[8];
 static volatile int gb_count;
 static int gb_sig(uint32_t a) {
+    /* struct gauge boost PEMAIN: w[7] dan w[11] berbeda antar unit, jadi tidak dipakai; unit AI punya w[12..15] = 0.15f, pemain 1.0f */
     const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[7] == 0xaaaaaa00u
-        && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[11] == 0xaa000101u;   /* tanda tangan longgar: field 5 dan 12..15 (float 1.0) bisa beda antar unit/stage */
+    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[4] >= 0x3f000000u && w[4] <= 0x3f800000u && w[5] == 0x3f800000u && w[6] <= 3u
+        && w[8] == 0 && w[9] == 0 && w[10] == 0
+        && w[12] == 0x3f800000u && w[13] == 0x3f800000u && w[14] == 0x3f800000u && w[15] == 0x3f800000u;
 }
-/* pemeriksaan ringan untuk struct yang sudah ditemukan: field bendera (w[7], w[11]) berubah saat gauge dipakai, jadi tidak dipakai di sini */
+/* pemeriksaan ringan untuk struct yang sudah ditemukan: w[7] dan w[11] berbeda antar unit dan bisa berubah, jadi tidak dipakai */
 static int gb_loose(uint32_t a) {
     const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[8] == 0 && w[9] == 0 && w[10] == 0;
+    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[5] == 0x3f800000u && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[12] == 0x3f800000u;
 }
 static void *gb_thread(void *arg) {
     (void)arg;
@@ -74,7 +76,7 @@ static void *gb_thread(void *arg) {
         uint32_t found[8]; int n = 0; int nc = 0; static int diag_baris;
         for (uint32_t a = 0x90000000u; a < 0xB0000000u; a += 16) {
             const uint32_t *w = (const uint32_t *)(MEM + a);
-            if (n < 8 && w[7] == 0xaaaaaa00u && gb_sig(a)) found[n++] = a;
+            if (n < 8 && gb_sig(a)) found[n++] = a;
             else if (n == 0 && w[0] == 10000u && w[1] == 0 && w[3] == 0 && w[4] >= 0x3f000000u && w[4] <= 0x3f800000u && diag_baris < 12 && nc < 3) {
                 nc++; diag_baris++;   /* diagnostik: kandidat yang mirip gauge tetapi tidak lolos tanda tangan */
                 fprintf(stderr, "[boost] kandidat %08x:", a);

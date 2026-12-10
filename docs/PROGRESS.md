@@ -402,3 +402,6 @@ Hook boost berjalan (hook swap aktif, thread aktif). Batas 12 baris log habis ol
 
 ## Boost, log 885ad878 (build d54100b)
 Struct gauge DITEMUKAN (92acb9a0 dan 966a09f0) tetapi bergantian ditemukan/hilang tiap ~2 detik: tanda tangan ketat (w[7], w[11] bendera) berubah saat gauge dipakai, sehingga tick berhenti mengisi tepat ketika boost dipakai. Perbaikan: tick dan verifikasi thread memakai gb_loose (w[0]<=10000, w[1]=w[3]=w[8..10]=0); log "[boost] struct hilang <addr>: 16 kata" (maks 8) untuk melihat field yang berubah. Belum di-build.
+
+## Boost, log 3dbeb5e7
+Log kandidat: w[7]/w[11] BERBEDA antar unit (pemain kali ini 5555ff00/7f000101, sebelumnya aaaaaa00/aa000101), jadi tanda tangan lama gagal. Struct pemain tetap di 0x92acb9a0 (+ salinan heap); unit AI memakai w[12..15]=0.15f (3e19999a) sedangkan pemain 1.0f. Tanda tangan baru: w0<=10000,w1=w3=0,w4 float 0.5..1,w5=1.0f,w6<=3,w8..10=0,w12..15=1.0f; diuji pada 3 dump update: tepat 2 kecocokan (0x92acb9a0, 0x953909f0) dengan nilai 10000/3320/0. Belum di-build.
