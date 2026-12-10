@@ -433,3 +433,6 @@ Boost: struct hasil signature hanya 1 (92c7ef40/96313780, hilang) = salah deteks
 
 ### Startup lambat
 Belum ada data waktu per tahap. Ditambah log "[waktu]" di main_boot.c: lama memuat semua image ELF, init GXM, dan tiap module_start yang >=200 ms (serta eboot). Belum di-build.
+
+### Tombol L/R
+Laporan pengguna: L dan R tidak berfungsi. Pemetaan di switch_input.c tidak diubah sejak awal (L/ZL=0x100, R/ZR=0x200). Ditambah log "[input] L/R" (maks 30) saat bit L/R berubah untuk melihat apakah tombol sampai ke lapisan input. Belum di-build.

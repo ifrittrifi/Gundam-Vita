@@ -380,6 +380,17 @@ def add_unlock_cheat(out):
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
 
+def add_input_log(out):
+    """Catat (maks 30 kali) saat tombol L/R/ZL/ZR berubah, supaya terlihat apakah tombol sampai ke lapisan input."""
+    f = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_input.c")
+    exact(f, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
+    exact(f, "    hle_input_state.buttons = b;\n",
+          "    { static uint32_t lb; static int n; const uint32_t m = b & 0x300;\n"
+          "      if (m != lb && n < 30) { n++; fprintf(stderr, \"[input] L/R: nx=%llx (L=%d ZL=%d R=%d ZR=%d) -> vita=%03x\\n\", (unsigned long long)held,\n"
+          "          !!(held & HidNpadButton_L), !!(held & HidNpadButton_ZL), !!(held & HidNpadButton_R), !!(held & HidNpadButton_ZR), m); }\n"
+          "      lb = m; }\n    hle_input_state.buttons = b;\n")
+
+
 def add_save_log(out):
     """Catat tiap panggilan sceAppUtilSaveDataDataSave/DataRemove ke log (diagnosis autosave yang tidak tersimpan di game versi update)."""
     f = os.path.join(out, "TOOLS", "recomp", "hle", "hle_appdlg.c")
@@ -584,6 +595,7 @@ int main(int argc, char **argv) {
     add_mem_report(out)
     add_mem_dump(out)
     add_save_log(out)
+    add_input_log(out)
     add_obj_cache(out)
     add_surface_sync(out)
     add_config_log(out)
