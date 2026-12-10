@@ -51,9 +51,8 @@ static volatile uint32_t gb_addr[8];
 static volatile int gb_count;
 static int gb_sig(uint32_t a) {
     const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[5] == 0x3f800000u && w[7] == 0xaaaaaa00u
-        && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[11] == 0xaa000101u
-        && w[12] == 0x3f800000u && w[13] == 0x3f800000u && w[14] == 0x3f800000u && w[15] == 0x3f800000u;
+    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[7] == 0xaaaaaa00u
+        && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[11] == 0xaa000101u;   /* tanda tangan longgar: field 5 dan 12..15 (float 1.0) bisa beda antar unit/stage */
 }
 static void *gb_thread(void *arg) {
     (void)arg;
@@ -63,11 +62,12 @@ static void *gb_thread(void *arg) {
         for (int i = 0; i < gb_count && ok; i++) if (!gb_sig(gb_addr[i])) ok = 0;
         if (ok) continue;
         uint32_t found[8]; int n = 0;
-        for (uint32_t a = 0x90000000u; a < 0xA0000000u && n < 8; a += 16) {
+        for (uint32_t a = 0x90000000u; a < 0xB0000000u && n < 8; a += 16) {
             const uint32_t *w = (const uint32_t *)(MEM + a);
             if (w[7] == 0xaaaaaa00u && gb_sig(a)) found[n++] = a;
         }
         for (int i = 0; i < n; i++) gb_addr[i] = found[i];
+        if (n != gb_count) { fprintf(stderr, "[boost] struct gauge ditemukan: %d (%08x %08x)\n", n, n > 0 ? found[0] : 0, n > 1 ? found[1] : 0); fflush(stderr); }
         gb_count = n;
     }
     return NULL;

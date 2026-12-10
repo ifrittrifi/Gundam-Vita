@@ -387,3 +387,6 @@ Permintaan: buka semua stage seperti save lengkap. Cheat terpisah: status 7 + bi
 ## Autosave gagal (errno 5) dan crash unlock_stage_full di eboot update
 - Log 5c77a51f: [save] gagal buka sdmc:/switch/Gundam-Switch/savedata/data0000.bin (errno 5) pada tiap DataSave (ukuran 596872). Dugaan: fd baca data0000.bin (open savedata0:data0000.bin -> 11) masih terbuka; FAT Switch menolak buka tulis. Perbaikan: bila buka tulis gagal, gundam_release_save_fds() menutup fd baca savedata milik HLE lalu mencoba lagi sekali. Belum di-build, belum diuji.
 - Crash NULL deref di f_81046198 (alokator, [r8+8]=0x18) kembali muncul di eboot update dengan unlock_stage_full=true: jadi bukan soal versi eboot lama. Pola status 7 + bintang saja tidak cukup meniru save lengkap (area koleksi 0x49EC4.., record 0x4A204.., flag event 0x4A564.. juga berbeda di save lengkap). Cheat tetap default mati.
+
+## Boost tidak bekerja (log a8ba30b0)
+unlimited_boost=true, battle stage 11sea dan 02colony, tidak berefek. Tanda tangan dilonggarkan (hanya w[1]=w[3]=0, w[7]=0xaaaaaa00, w[8..10]=0, w[11]=0xaa000101; tetap 2 kecocokan di ketiga dump), area pindai diperluas ke 0x90000000-0xB0000000, dan log "[boost] struct gauge ditemukan: n" ditambahkan saat jumlah kecocokan berubah, agar log berikutnya menunjukkan apakah struct ditemukan. Belum di-build, belum diuji di konsol.
