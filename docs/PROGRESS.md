@@ -414,3 +414,6 @@ Dump memori tidak bisa dipakai saat boost ditahan (proses dump menjeda game). Di
 
 ## Boost, log abb6b633 (stage 04broken, tanpa crash)
 Struct ditemukan 8 (95ecce00 95ecda10, jarak 0xC10 = satu per unit); battle berjalan ~50 detik tanpa crash, tetapi tidak ada baris pelacak sehingga tidak jelas apakah build memuat pelacak/isi-ulang cepat. Ditambah log "[boost] pelacak aktif", "[boost] isi-ulang 0,5 ms aktif", "[boost] pelacak hidup: ..." dan kriteria turun-terus dilonggarkan (dec>=6, dec>2*inc). Dugaan: w[0] pada struct hanya menyimpan nilai saat boost tidak dipakai (cocok dengan pengamatan pengguna: isi ulang tertunda saat boost dipakai); gauge hidup ada di tempat lain. Belum di-build.
+
+## Crash alokator (status 7 pada save)
+Uji pengguna: save X (253 misi status 7) crash, Y (status 5 + bintang penuh) normal, Z (45 misi status 7) tetap crash; unit yang sama tetap crash -> bukan unit, bukan ambang 50 clear. Crash selalu di pool 16-byte halaman 0x90480000 (kepala daftar blok kosong +8 = 0x18, jumlah kosong 0x746-0x748), pemanggil berbeda-beda -> korupsi terjadi lebih awal. Ditambah thread pemantau "[pool]" yang mencatat saat header halaman itu pertama kali tidak valid (log berurutan dengan langkah loading). Belum di-build.

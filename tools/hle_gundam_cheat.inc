@@ -1,3 +1,4 @@
+#include <time.h>
 #include <string.h>
 
 /* ---- cheat buka-kunci di memori: dipasang pada isi data0000.bin SESUDAH dibaca ke memori game; berkas di SD tidak disentuh.
@@ -137,8 +138,31 @@ static void *gb_trace_thread(void *arg) {
     }
     return NULL;
 }
+/* diagnostik crash alokator: halaman pool 16-byte di 0x90480000 selalu rusak (kepala daftar blok kosong = 0x18) pada crash stage;
+   pantau headernya tiap 0,2 ms dan catat saat pertama kali tidak valid, supaya langkah loading penyebabnya terlihat dari urutan log. */
+static void *pool_watch_thread(void *arg) {
+    (void)arg;
+    const uint32_t pg = 0x90480000u; int lapor = 0; struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
+    fprintf(stderr, "[pool] pemantau halaman %08x aktif\n", pg); fflush(stderr);
+    for (;;) {
+        usleep(200);
+        const volatile uint32_t *h = (const volatile uint32_t *)(MEM + pg);
+        uint32_t head = h[2];
+        if (head != 0 && (head < pg || head >= pg + 0x10000u)) {
+            if (lapor++ < 3) {
+                struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
+                fprintf(stderr, "[pool] %ld ms: header %08x rusak, kepala=%08x:", (long)((t.tv_sec - t0.tv_sec) * 1000 + (t.tv_nsec - t0.tv_nsec) / 1000000), pg, head);
+                for (int k = 0; k < 8; k++) fprintf(stderr, " %08x", h[k]);
+                fprintf(stderr, "\n"); fflush(stderr);
+            }
+        } else if (lapor > 0 && lapor < 100) { lapor = 100; fprintf(stderr, "[pool] header %08x valid lagi\n", pg); fflush(stderr); }
+    }
+    return NULL;
+}
 void switch_boost_tick(void) {
     static int on = -1;
+    static int pw;
+    if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); }
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;
         fprintf(stderr, "[boost] hook swap aktif, unlimited_boost=%d (build 171f59e+)\n", on); fflush(stderr);
