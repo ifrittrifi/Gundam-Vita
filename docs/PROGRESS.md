@@ -380,3 +380,6 @@ Log 0dcd0195: semua lib dan 273 modul m2c termuat dan module_start-nya selesai (
 ## Boost (versi update) dan log autosave
 - Dump boost versi update (Gundam-Switch_2.zip): gauge 10000/3320/0 di 0x92acb9a0 dan salinan 0x953909f0; tanda tangan lama tidak ada lagi. Tanda tangan baru (w[1]=w[3]=0, w[5]=1.0f, w[7]=0xaaaaaa00, w[8..10]=0, w[11]=0xaa000101, w[12..15]=1.0f) cocok tepat 2 tempat di tiap dump. gb_sig/thread pencari diperbarui.
 - Autosave tidak tersimpan di versi update: log_io=true tidak mencatat panggilan save (thread SaveDataThreadWorker(Save) jalan berulang, tidak ada baris [save]). add_save_log menambah log [save] pada sceAppUtilSaveDataDataSave (slot, jalur, ukuran, offset, mode, kegagalan open/tulis/jalur ditolak) untuk diagnosis. Belum di-build, belum diuji di konsol.
+
+## Cheat unlock_stage_full (default mati)
+Permintaan: buka semua stage seperti save lengkap. Cheat terpisah: status 7 + bintang +2..+4 = 2 pada id 1..255 kecuali 55 (pola save Vita lengkap: 254 misi 7, slot 0 = 0, slot 55 = 15). Versi ini dulu crash di eboot lama (kecurigaan: save versi update dibaca eboot lama); perlu diuji ulang di eboot update. unlock_all_stage (hanya buka misi terkunci) tetap ada. Belum di-build, belum diuji di konsol.

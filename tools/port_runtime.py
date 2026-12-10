@@ -375,6 +375,7 @@ def add_unlock_cheat(out):
           '    { "unlock_all_gundam", 0, CHEAT, "true = semua Gundam (256 slot unit) tersedia, hanya di memori" },\n'
           '    { "unlock_all_stage", 0, CHEAT, "true = misi yang masih terkunci jadi terbuka (status 5); misi clear dan bintang tidak disentuh, hanya di memori" },\n'
           '    { "unlock_all_star", 0, CHEAT, "true = bintang 1-3 = 2 pada misi yang sudah punya status di save (bukan slot kosong), hanya di memori" },\n'
+          '    { "unlock_stage_full", 0, CHEAT, "true = semua stage seperti save lengkap: status clear (7) + bintang 1-3 pada 254 misi (hanya di memori). Pernah membuat crash di eboot lama" },\n'
           '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
