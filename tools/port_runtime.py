@@ -524,6 +524,10 @@ int main(int argc, char **argv) {
           "#include <string.h>\n#include <time.h>\nstatic long gundam_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (long)(t.tv_sec * 1000 + t.tv_nsec / 1000000); }\nstatic long gundam_t0;\nlong gundam_boot_ms(void) { return gundam_t0 ? gundam_ms() - gundam_t0 : 0; }\nstatic void gundam_elf_path")
     exact(mb, "    for (unsigned i = 0; i < recomp_module_count; i++) {\n        char p[1024]; gundam_elf_path",
           "    const long t_awal = gundam_ms();\n    gundam_t0 = t_awal;\n    for (unsigned i = 0; i < recomp_module_count; i++) {\n        char p[1024]; gundam_elf_path")
+    exact(mb, "        if (rt_load_image_checked(p, recomp_modules[i].seg0_vaddr))",
+          "        const long t_img = gundam_ms();\n        const int gagal_img = rt_load_image_checked(p, recomp_modules[i].seg0_vaddr);\n"
+          "        { const long d = gundam_ms() - t_img; if (i == 0) fprintf(stderr, \"[waktu] image pertama %s: %ld ms (termasuk alokasi+nol 896 MB memori guest)\\n\", recomp_modules[i].image, d);\n"
+          "          else if (d >= 40) fprintf(stderr, \"[waktu] image lambat %s: %ld ms\\n\", recomp_modules[i].image, d); }\n        if (gagal_img)")
     exact(mb, "    hle_init_vars();\n",
           "    fprintf(stderr, \"[waktu] muat %u image ELF: %ld ms\\n\", recomp_module_count, gundam_ms() - t_awal);\n    hle_init_vars();\n")
     exact(mb, "    static CPU c;\n",

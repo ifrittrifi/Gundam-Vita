@@ -456,3 +456,6 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 ### Jejak thread saat pool rusak
 - Dump log 4: tulisan 24 byte {0x18,0,0,0,0,0} di 0x9048f840 (melintasi 2 blok 16-byte), tidak ada penunjuk ke blok itu di heap; hanya satu halaman pool dengan header 0x902100c0. Fungsi free pool tidak ketemu di eboot lewat pola memset 0xfe / header halaman / konstruktor 0x18.
 - Ditambah gundam_stack_snapshot (switch_hang.inc): saat pemantau pool mendeteksi daftar rusak, semua thread dijeda sebentar dan jejak fungsi guest (f_XXXXXXXX+off) ditulis ke log dengan awalan "[pool-jejak]". Fungsi di jejak itu = kandidat penulis. Belum di-build.
+
+### Startup: rincian waktu muat ELF
+- Ditambah log "[waktu] image pertama ... ms (termasuk alokasi+nol 896 MB memori guest)" dan "[waktu] image lambat <nama>: N ms" (>=40 ms) di main_boot.c, supaya terlihat apakah 2,25 s itu dari memset jendela guest 896 MB (rt_load_image_checked), baca file SD (281 berkas), atau relokasi m2c. Optimasi menunggu angka ini; memset tidak dibuang karena memori guest harus nol dan belum terbukti aman.
