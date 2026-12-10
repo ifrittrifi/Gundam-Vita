@@ -80,11 +80,36 @@ static int gb_loose(uint32_t a) {
     const uint32_t *w = (const uint32_t *)(MEM + a);
     return w[0] <= 10000u && w[3] == 0 && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[12] == 0x3f800000u && w[13] == 0x3f800000u;
 }
+/* gauge boost layout {ffffffff,0,0,maks, NILAI,0,maks,0, ffffffff x4} (log 596b1ab dan 0267ab4d; maks 0x1000). Dipindai langsung dari heap, tidak
+   bergantung pada struct pemain (pada battle struct acuan lama tidak ditemukan sehingga pelacak berhenti dan tidak ada yang diisi). */
+static volatile uint32_t gb2_addr[64]; static volatile int gb2_n;
+static int gb_sig2(uint32_t a) {
+    const uint32_t *w = (const uint32_t *)(MEM + a);
+    return w[-1] == w[2] && w[-1] >= 0x800u && w[-1] <= 10000u && w[0] <= w[-1] && w[1] == 0 && w[3] == 0 && w[-2] == 0 && w[-3] == 0
+        && w[-4] == 0xffffffffu && w[4] == 0xffffffffu && w[5] == 0xffffffffu && w[6] == 0xffffffffu && w[7] == 0xffffffffu;
+}
+static void gb_scan2(void) {
+    uint32_t found[64]; int n = 0;
+    for (uint32_t a = 0x90000010u; a < 0xB0000000u - 0x40u && n < 64; a += 4) {
+        const uint32_t *w = (const uint32_t *)(MEM + a);
+        if (w[4] == 0xffffffffu && w[7] == 0xffffffffu && w[1] == 0 && w[3] == 0 && w[-1] == w[2] && gb_sig2(a)) found[n++] = a;
+    }
+    static int lg; static int last_n = -1;
+    if (n != last_n && lg++ < 20) {
+        fprintf(stderr, "[boost] pola gauge ditemukan: %d lokasi", n);
+        for (int i = 0; i < n && i < 6; i++) fprintf(stderr, " %08x=%u/%u", found[i], *(const uint32_t *)(MEM + found[i]), *(const uint32_t *)(MEM + found[i] - 4));
+        fprintf(stderr, "\n"); fflush(stderr);
+    }
+    last_n = n;
+    for (int i = 0; i < n; i++) gb2_addr[i] = found[i];
+    gb2_n = n;
+}
 static void *gb_thread(void *arg) {
     (void)arg;
     fprintf(stderr, "[boost] thread pindai aktif\n"); fflush(stderr);
     for (;;) {
         sleep(2);
+        { static int tick; if (gb2_n == 0 || (tick++ % 3) == 0) gb_scan2(); }
         int ok = gb_count > 0;
         for (int i = 0; i < gb_count && ok; i++) if (!gb_loose(gb_addr[i])) ok = 0;
         if (ok) continue;
@@ -120,6 +145,10 @@ static void *gb_fill_thread(void *arg) {
         for (int i = 0; i < gb_count; i++) {
             uint32_t a = gb_addr[i];
             if (gb_loose(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
+        }
+        for (int i = 0; i < gb2_n && i < 64; i++) {
+            const uint32_t a = gb2_addr[i];
+            if (gb_sig2(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < w[-1]) w[0] = w[-1]; }
         }
         /* layout gauge boost (log 596b1ab): {maks, nilai, 0, maks} => w[-1] == w[2] == maks (0x1000), nilai <= maks */
         for (int i = 0; i < gb_cand_n && i < 32; i++) {
@@ -204,8 +233,13 @@ static void *pool_watch_thread(void *arg) {
             cur[n++] = node;
             node = *(const volatile uint32_t *)(MEM + node);
         }
+        if (bad) {   /* baca ulang sesaat kemudian: pembacaan yang berbarengan dengan alokator di thread game bisa terlihat rusak sekejap (log 0267ab4d, 69102 ms) */
+            usleep(300); int b2; pool_walk(&b2);
+            if (b2 == 0) continue;
+        }
         if (bad) {
-            if (lapor < 3) { extern void gundam_stack_snapshot(const char *); gundam_stack_snapshot("pool-jejak"); }
+            static int jejak;
+            if (jejak < 6) { jejak++; extern void gundam_stack_snapshot(const char *); gundam_stack_snapshot("pool-jejak"); }
             if (lapor++ < 3) {
                 struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
                 fprintf(stderr, "[pool] %ld ms: daftar rusak setelah %d blok, nilai buruk=%08x, sebelumnya %d blok\n",
@@ -245,7 +279,7 @@ static void *pool_watch_thread(void *arg) {
             }
         } else {
             nprev = n < 4096 ? n : 4096; memcpy(prev, cur, (size_t)nprev * 4);
-            if (lapor > 0 && lapor < 100) { lapor = 100; fprintf(stderr, "[pool] daftar valid lagi\n"); fflush(stderr); }
+            if (lapor > 0) { lapor = 0; fprintf(stderr, "[pool] daftar valid lagi\n"); fflush(stderr); }
         }
     }
     return NULL;

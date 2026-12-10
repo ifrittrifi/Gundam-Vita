@@ -459,3 +459,8 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 
 ### Startup: rincian waktu muat ELF
 - Ditambah log "[waktu] image pertama ... ms (termasuk alokasi+nol 896 MB memori guest)" dan "[waktu] image lambat <nama>: N ms" (>=40 ms) di main_boot.c, supaya terlihat apakah 2,25 s itu dari memset jendela guest 896 MB (rt_load_image_checked), baca file SD (281 berkas), atau relokasi m2c. Optimasi menunggu angka ini; memset tidak dibuang karena memori guest harus nol dan belum terbukti aman.
+
+### Log 0267ab4d (build 368bebf)
+- Boost: selama battle (137-445 s) tidak ada baris [boost] sama sekali. Penyebab: pelacak hanya jalan bila gb_count>0 (struct acuan lama {10000,0,0,0,...}); di battle struct itu tidak ditemukan -> gb_count=0 -> pelacak diam. Gauge baru terisi di luar battle (9027e624, 9027ea24, 9027d024...). Perbaikan: gb_scan2 memindai heap langsung untuk layout {ffffffff,0,0,maks,NILAI,0,maks,0,ffffffff x4} (maks 0x800..10000) tiap 2 s (6 s bila sudah ada), gb_fill_thread memverifikasi layout lagi sebelum menulis, lokasi tercatat "[boost] pola gauge ditemukan".
+- Pool: deteksi di 69102 ms ternyata transien (thread utama sedang di f_810467F6 = alokator, daftar valid lagi segera). Pemantau kini membaca ulang setelah 300 us; hanya kerusakan yang bertahan yang dijejak/diperbaiki. Penghitung laporan direset tiap kerusakan sehingga kejadian asli (445 s, 458 s: "diperbaiki") ikut dijejak (maks 6 jejak).
+- Startup: 8535 ms sampai frame 1 (ELF 2238 ms, GXM 2511 ms sejak main, sisa ±6 s inisialisasi game); memset 896 MB tidak masalah (image pertama 167 ms). Frame 1->300 = 11 s dengan 30 fps tetap: urutan logo dibatasi waktu game, bukan CPU. Pemuatan 281 ELF = 8 ms/berkas (latensi per berkas).
