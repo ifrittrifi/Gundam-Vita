@@ -159,7 +159,7 @@ void gundam_pool_tag(const char *tag) {
 }
 static void *pool_watch_thread(void *arg) {
     (void)arg;
-    const uint32_t pg = 0x90480000u; int lapor = 0; clock_gettime(CLOCK_MONOTONIC, &pool_t0); struct timespec t0 = pool_t0;
+    const uint32_t pg = 0x90480000u; int lapor = 0, repairs = 0; clock_gettime(CLOCK_MONOTONIC, &pool_t0); struct timespec t0 = pool_t0;
     static uint32_t prev[4096]; int nprev = 0;
     fprintf(stderr, "[pool] pemantau halaman %08x aktif (v2: telusuri daftar blok kosong)\n", pg); fflush(stderr);
     for (;;) {
@@ -187,6 +187,27 @@ static void *pool_watch_thread(void *arg) {
                     fprintf(stderr, "[pool] blok itu sebelumnya %s di daftar (indeks %d)\n", pi >= 0 ? "ada" : "TIDAK ada", pi);
                 }
                 fflush(stderr);
+            }
+            /* perbaikan: potong daftar di blok valid terakhir dan sesuaikan jumlah blok kosong (sisakan margin 8 karena game bisa
+               mengambil/mengembalikan blok bersamaan); blok sesudahnya hilang (bocor, tidak berbahaya) tetapi allocator tidak lagi
+               membaca alamat 0x18 */
+            if (repairs < 50) {
+                repairs++;
+                int bad2; int n2 = pool_walk(&bad2);
+                if (bad2 && n2 > 0) {
+                    uint32_t last = cur[n2 - 1 < n ? n2 - 1 : n - 1];
+                    uint32_t w = *(const volatile uint32_t *)(MEM + pg + 8);
+                    uint32_t nd = w; int k = 0;
+                    while (nd >= pg + 0x10 && nd < pg + 0x10000u && !(nd & 3) && k < n2 - 1) { nd = *(const volatile uint32_t *)(MEM + nd); k++; }
+                    last = nd;
+                    *(volatile uint32_t *)(MEM + last) = 0;
+                    *(volatile uint16_t *)(MEM + pg + 0xC) = (uint16_t)(n2 > 8 ? n2 - 8 : 0);
+                    fprintf(stderr, "[pool] diperbaiki: daftar dipotong di %08x, %d blok, jumlah kosong=%d\n", last, n2, n2 > 8 ? n2 - 8 : 0);
+                    fflush(stderr);
+                } else if (bad2 && n2 == 0) {
+                    *(volatile uint32_t *)(MEM + pg + 8) = 0; *(volatile uint16_t *)(MEM + pg + 0xC) = 0;
+                    fprintf(stderr, "[pool] diperbaiki: daftar kosong\n"); fflush(stderr);
+                }
             }
         } else {
             nprev = n < 4096 ? n : 4096; memcpy(prev, cur, (size_t)nprev * 4);

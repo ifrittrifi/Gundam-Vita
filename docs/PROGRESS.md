@@ -423,3 +423,6 @@ Header 90480000 pertama kali rusak (kepala daftar kosong=0x18) pada 238018 ms, b
 
 ### Log pool v2 (save X, build 1712cbf)
 Daftar blok kosong pool 90480000 rusak pada 136614 ms (bukan saat memuat tbb), dekat DataSave ke-3 (swap#3669). Blok 90488b80 (kosong, diisi fefefefe) tertimpa 24 byte: 0x18 lalu 5 word nol -> next=0x18. Penanda "[pool] ... DataSave mulai/selesai daftar=N blok ok/RUSAK" ditambah di HLE DataSave untuk melihat apakah rusak sebelum/sesudah panggilan HLE. Belum di-build.
+
+### Log pool v3 (save X, build ae6760e)
+DataSave mulai/selesai pada 151018/151071 ms: daftar 2562 blok "ok" di keduanya; kerusakan baru tercatat pada 151627 ms (sekitar 0,5 detik setelah DataSave selesai, saat layar ADV/cerita). Jadi bukan HLE DataSave. Kerusakan identik tiap run (blok 90488b80, 768 blok terjangkau, header 90486220/0a48) -> bug deterministik di logika game (tulis 24 byte {0x18,0,0,0,0,0} ke blok yang sudah dibebaskan), bukan balapan. Penyebab asli (mengapa blok itu sudah bebas dibanding Vita) belum ditemukan. Penanggulangan: pool_watch_thread memotong daftar di blok valid terakhir dan menyesuaikan jumlah kosong (margin 8), hingga 50 kali; log "[pool] diperbaiki". Belum di-build, belum teruji.
