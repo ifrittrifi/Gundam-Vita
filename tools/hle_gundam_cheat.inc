@@ -84,6 +84,7 @@ void switch_boost_tick(void) {
     static int on = -1;
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;
+        fprintf(stderr, "[boost] hook swap aktif, unlimited_boost=%d (build 171f59e+)\n", on); fflush(stderr);
         if (on) { pthread_t t; pthread_create(&t, NULL, gb_thread, NULL); pthread_detach(t); }
     }
     if (!on) return;

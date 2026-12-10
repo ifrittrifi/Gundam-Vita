@@ -393,3 +393,6 @@ unlimited_boost=true, battle stage 11sea dan 02colony, tidak berefek. Tanda tang
 
 ## Boost, log e9540422
 Battle terjadi (stage 04broken, >9900 swap), tidak ada baris [boost]. Ditambahkan diagnostik: "[boost] thread pindai aktif", "[boost] pindai selesai: tidak ada struct gauge" dan "[boost] kandidat <addr>: 16 kata" (maks 12 baris) agar tanda tangan bisa dikoreksi dari log. Autosave: retry b7411b7 tampak berhasil (tidak ada "gagal buka" setelah retry). Belum di-build.
+
+## Boost, log 462edd16
+Build 171f59e (run 48495403426) seharusnya sudah memuat log diagnostik, tetapi log tidak berisi satu pun baris [boost] (termasuk "thread pindai aktif"). Kemungkinan: NRO yang dijalankan bukan dari run itu, atau hook swap_window tidak terpanggil. Ditambahkan log "[boost] hook swap aktif, unlimited_boost=N" pada tick pertama agar tiga kemungkinan bisa dibedakan.
