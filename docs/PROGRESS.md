@@ -370,3 +370,6 @@ Analisis save (misi 1 sebelum/sesudah clear) + eboot (bintang di [0x815E2080]+0x
 - Pustaka baru berbasis 0x81000000 (bertumpuk eboot). tools/ci/lib_bases.txt memberi alamat tetap: libc 0x8031C000, libfios2 0x80371000, libfiber 0x80481000, libult 0x804A8000, libface 0x804C0000, libsmart 0x805A0000 (alamat libc/libfiber sama dengan yang lama sehingga override tetap valid; disassembly libc di 0x8032BA18 identik). libSceJson sudah berbasis unik. 273 modul m2c: 0x82100000-0x87E00000.
 - libhttp dan adhoc_matching tidak ada di game baru: dihapus dari daftar modul. libSceFt2 belum bisa diproses vita_elf_prep (format relokasi 3), belum ikut. libface dan libsmart ikut dan module_start-nya akan jalan saat boot: belum diuji.
 - Belum di-build; belum diuji di konsol. Alamat HLE lain yang tertanam di eboot lama (hle_gundam*.c, port_runtime.py) belum diperiksa terhadap eboot baru.
+
+## Crash saat memuat libc (delta negatif)
+crash.txt: memmove di rt_load_image_checked menyalin ke 0x18031C000 (di luar MEM). Penyebab: libc digeser turun (0x81000000 -> 0x8031C000, delta negatif 0xFF31C000), dan `MEM + p[2] + rebase_delta` dihitung 64-bit tanpa membungkus 32-bit. Perbaikan: alamat tujuan di-cast uint32_t. Modul m2c selalu digeser naik sehingga sebelumnya tidak terlihat. Belum di-build, belum diuji di konsol.

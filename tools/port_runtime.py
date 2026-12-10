@@ -310,8 +310,8 @@ static int gundam_apply_rela(const uint8_t *b, uint32_t phoff, uint16_t phnum, u
                 rebase_delta = expect_vaddr - p[2];   /* ELF mentah (belum relokasi): geser ke alamat unik lalu relokasi */
             }
             first = 0;
-            memcpy(MEM + p[2] + rebase_delta, b + p[1], p[4]);
-            memset(MEM + p[2] + rebase_delta + p[4], 0, p[5] - p[4]);
+            memcpy(MEM + (uint32_t)(p[2] + rebase_delta), b + p[1], p[4]);
+            memset(MEM + (uint32_t)(p[2] + rebase_delta) + p[4], 0, p[5] - p[4]);
 ''')
     exact(rt, "    free(b);\n    return 0;\n}\nint rt_load_image(",
           '    if (rebase_delta && gundam_apply_rela(b, phoff, phnum, rebase_delta)) { fprintf(stderr, "%s: relokasi gagal\\n", path); free(b); return -1; }\n    free(b);\n    return 0;\n}\nint rt_load_image(')
