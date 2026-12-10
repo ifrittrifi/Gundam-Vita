@@ -54,14 +54,15 @@ static volatile int gb_count;
 static int gb_sig(uint32_t a) {
     /* struct gauge boost PEMAIN: w[7] dan w[11] berbeda antar unit, jadi tidak dipakai; unit AI punya w[12..15] = 0.15f, pemain 1.0f */
     const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[4] >= 0x3f000000u && w[4] <= 0x3f800000u && w[5] == 0x3f800000u && w[6] <= 3u
+    /* w[1] (0 saat diam, 5 saat boost) dan w[5] (1,0 saat diam, 1,25 saat boost) berubah selama boost, jadi tidak diperiksa (log 9b0143d5) */
+    return w[0] <= 10000u && w[3] == 0 && w[4] >= 0x3f000000u && w[4] <= 0x3f800000u
         && w[8] == 0 && w[9] == 0 && w[10] == 0
         && w[12] == 0x3f800000u && w[13] == 0x3f800000u && w[14] == 0x3f800000u && w[15] == 0x3f800000u;
 }
 /* pemeriksaan ringan untuk struct yang sudah ditemukan: w[7] dan w[11] berbeda antar unit dan bisa berubah, jadi tidak dipakai */
 static int gb_loose(uint32_t a) {
     const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[5] == 0x3f800000u && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[12] == 0x3f800000u;
+    return w[0] <= 10000u && w[3] == 0 && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[12] == 0x3f800000u && w[13] == 0x3f800000u;
 }
 static void *gb_thread(void *arg) {
     (void)arg;

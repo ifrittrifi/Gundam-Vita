@@ -436,3 +436,7 @@ Belum ada data waktu per tahap. Ditambah log "[waktu]" di main_boot.c: lama memu
 
 ### Tombol L/R
 Laporan pengguna: L dan R tidak berfungsi. Pemetaan di switch_input.c tidak diubah sejak awal (L/ZL=0x100, R/ZR=0x200). Ditambah log "[input] L/R" (maks 30) saat bit L/R berubah untuk melihat apakah tombol sampai ke lapisan input. Belum di-build.
+
+### Boost: akar masalah (log 9b0143d5)
+Struct pemain 92ae4130 saat boost ditahan: w0=0x2094 (8340, turun), w1=5, w5=0x3fa00000 (1,25). Pelacak juga melihat w0 turun 6140->0 (turun=45 naik=0), jadi w0 ADALAH gauge hidup (dugaan "salinan tersimpan" salah). gb_loose/gb_sig mensyaratkan w1==0 dan w5==1,0 (nilai saat diam) sehingga struct gagal pemeriksaan tepat saat boost dipakai dan isi-ulang tidak jalan. Syarat w1/w5 (dan w6) dibuang. Belum di-build.
+L/R: log [input] menunjukkan tombol L (vita=100) dan R (vita=200) sampai ke lapisan input; masalah L/R ada di sisi game.
