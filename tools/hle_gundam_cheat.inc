@@ -9,38 +9,54 @@ extern int switch_config(const char *key);
 static void gc_set(uint8_t *buf, uint64_t off, size_t n, uint64_t pos, uint8_t v) {
     if (pos >= off && pos < off + n) buf[pos - off] = v;
 }
+/* Satu cheat "unlock_all" (menggantikan unlock_all_gundam / unlock_all_stage / unlock_all_star / unlock_stage_full), meniru save Vita yang lengkap:
+   - misi id 1..255: status 7 (id 55 = 15, nilai khusus), bintang 1..3 = 2 (dicek pada save lengkap: 254 slot status 7 + slot 55 = 15, semua bintang 2);
+   - flag event 0x4A564+id = 1 untuk id yang diset pada save lengkap (1, 5, 8, 12, 13, 15, 18);
+   - unit: saat berkas dibaca, id 0..107 (yang terisi pada save lengkap) status 2 bila masih 0; sisanya oleh gundam_unlock_units_thread di bawah,
+     yang membaca jumlah unit dari data master game (tabel di [0x8156B144], +0xC = jumlah) setelah master dimuat. */
 void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     static int logged;
-    int unit = switch_config("unlock_all_gundam"), stage = switch_config("unlock_all_stage"), star = switch_config("unlock_all_star"), full = switch_config("unlock_stage_full");
-    if (!unit && !stage && !star && !full) return;
-    if (full)
-        /* meniru save Vita yang lengkap (diperiksa: status 7 pada 254 slot, bintang +2..+4 = 2, slot 0 tetap 0, slot 55 tetap nilai khusus 15) */
-        for (uint32_t id = 1; id < 256; id++) {
-            if (id == 55) continue;
-            uint64_t b = 0x4E5Cu + 0x45u * id;
-            gc_set(buf, off, n, b, 7);
-            for (uint32_t k = 2; k <= 4; k++) gc_set(buf, off, n, b + k, 2);
+    if (!switch_config("unlock_all")) return;
+    for (uint32_t id = 1; id < 256; id++) {
+        uint64_t b = 0x4E5Cu + 0x45u * id;
+        gc_set(buf, off, n, b, id == 55 ? 15 : 7);
+        for (uint32_t k = 2; k <= 4; k++) gc_set(buf, off, n, b + k, 2);
+    }
+    static const uint8_t flag_ids[] = { 1, 5, 8, 12, 13, 15, 18 };
+    for (unsigned i = 0; i < sizeof flag_ids; i++) gc_set(buf, off, n, 0x4A564u + flag_ids[i], 1);
+    for (uint32_t id = 0; id <= 107; id++) {
+        uint64_t b = 0x25Cu + 0x4Cu * id;
+        if (b >= off && b < off + n && buf[b - off] == 0) buf[b - off] = 2;
+        gc_set(buf, off, n, 0x49EC4u + id, 2);
+    }
+    if (!logged) { logged = 1; fprintf(stderr, "[cheat] unlock_all: 255 misi clear + bintang penuh, unit 0..107 tersedia (di memori; berkas SD tidak diubah)\n"); }
+}
+#include <pthread.h>
+#include <unistd.h>
+/* unit sesuai data master: jumlah unit dibaca dari tabel master game di memori guest setelah dimuat; id yang statusnya 0 dijadikan 2 */
+static void *gundam_unlock_units_thread(void *arg) {
+    (void)arg;
+    int last = -1;
+    for (;;) {
+        sleep(2);
+        uint32_t save = *(const volatile uint32_t *)(MEM + 0x8162EF00u), tbl = *(const volatile uint32_t *)(MEM + 0x8156B144u);
+        if (save < 0x80000000u || save >= 0xB0000000u || tbl < 0x80000000u || tbl >= 0xB0000000u) continue;
+        uint32_t count = *(const volatile uint32_t *)(MEM + tbl + 0xC);
+        if (count == 0 || count > 256) continue;
+        int changed = 0;
+        for (uint32_t i = 0; i < count; i++) {
+            volatile uint8_t *st = MEM + save + 0x25Cu + 0x4Cu * i;
+            if (*st == 0) { *st = 2; changed++; }
+            volatile uint8_t *col = MEM + save + 0x49EC4u + i;
+            if (*col == 1) *col = 2;
         }
-    if (star)
-        /* bintang 1..3 = 2 (sudah didapat dan tampil) hanya untuk misi yang di save sudah punya status (bukan 0), dikerjakan SEBELUM cheat stage
-           membuka misi lain; slot tanpa misi tidak disentuh. Game sendiri menulis 1 saat menang lalu 2 setelah ditampilkan. */
-        for (uint32_t id = 1; id < 256; id++) {
-            uint64_t b = 0x4E5Cu + 0x45u * id;
-            if (b >= off && b < off + n && buf[b - off] != 0)
-                for (uint32_t k = 2; k <= 4; k++) gc_set(buf, off, n, b + k, 2);
-        }
-    if (unit)
-        /* hanya id 0..107: id tertinggi yang terisi di save Vita yang lengkap; slot di atasnya tidak punya data master */
-        for (uint32_t id = 0; id <= 107; id++) gc_set(buf, off, n, 0x25Cu + 0x4Cu * id, 2);
-    if (stage)
-        /* hanya membuka: misi berstatus 0..4 (terkunci/baru) dijadikan 5 (terbuka). Misi yang sudah clear dan nilai khusus tidak disentuh,
-           bintang tidak disentuh. Cara lama (semua misi 7 + bintang) membuat game crash di awal stage (log c26dd7ae). */
-        for (uint32_t id = 1; id < 256; id++) {
-            if (id == 55) continue;
-            uint64_t b = 0x4E5Cu + 0x45u * id;
-            if (b >= off && b < off + n && buf[b - off] <= 4) buf[b - off] = 5;
-        }
-    if (!logged) { logged = 1; fprintf(stderr, "[cheat] data0000.bin: unlock_all_gundam=%d unlock_all_stage=%d unlock_all_star=%d unlock_stage_full=%d dipasang di memori (berkas SD tidak diubah)\n", unit, stage, star, full); }
+        if ((int)count != last || changed) { fprintf(stderr, "[cheat] unit master=%u, %d unit dibuka (status 0 -> 2)\n", count, changed); last = (int)count; }
+    }
+    return NULL;
+}
+void gundam_unlock_units_start(void) {
+    if (!switch_config("unlock_all")) return;
+    pthread_t t; pthread_create(&t, NULL, gundam_unlock_units_thread, NULL); pthread_detach(t);
 }
 
 /* ---- boost tanpa batas (config unlimited_boost): gauge boost pemain = u32 di struct bertanda tangan tetap (dump 3 titik: 10000 penuh, 4620 setengah, 0 kosong).
@@ -233,7 +249,7 @@ static void *pool_watch_thread(void *arg) {
 void switch_boost_tick(void) {
     static int on = -1;
     static int pw;
-    if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); }
+    if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); gundam_unlock_units_start(); }
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;
         fprintf(stderr, "[boost] hook swap aktif, unlimited_boost=%d (build 171f59e+)\n", on); fflush(stderr);
