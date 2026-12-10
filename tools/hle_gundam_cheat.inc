@@ -54,14 +54,23 @@ static int gb_sig(uint32_t a) {
     return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[7] == 0xaaaaaa00u
         && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[11] == 0xaa000101u;   /* tanda tangan longgar: field 5 dan 12..15 (float 1.0) bisa beda antar unit/stage */
 }
+/* pemeriksaan ringan untuk struct yang sudah ditemukan: field bendera (w[7], w[11]) berubah saat gauge dipakai, jadi tidak dipakai di sini */
+static int gb_loose(uint32_t a) {
+    const uint32_t *w = (const uint32_t *)(MEM + a);
+    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[8] == 0 && w[9] == 0 && w[10] == 0;
+}
 static void *gb_thread(void *arg) {
     (void)arg;
     fprintf(stderr, "[boost] thread pindai aktif\n"); fflush(stderr);
     for (;;) {
         sleep(2);
         int ok = gb_count > 0;
-        for (int i = 0; i < gb_count && ok; i++) if (!gb_sig(gb_addr[i])) ok = 0;
+        for (int i = 0; i < gb_count && ok; i++) if (!gb_loose(gb_addr[i])) ok = 0;
         if (ok) continue;
+        if (gb_count > 0) {   /* diagnostik: isi struct terakhir saat pemeriksaan gagal */
+            static int lg; const uint32_t *w = (const uint32_t *)(MEM + gb_addr[0]);
+            if (lg++ < 8) { fprintf(stderr, "[boost] struct hilang %08x:", (unsigned)gb_addr[0]); for (int k = 0; k < 16; k++) fprintf(stderr, " %08x", w[k]); fprintf(stderr, "\n"); fflush(stderr); }
+        }
         uint32_t found[8]; int n = 0; int nc = 0; static int diag_baris;
         for (uint32_t a = 0x90000000u; a < 0xB0000000u; a += 16) {
             const uint32_t *w = (const uint32_t *)(MEM + a);
@@ -74,7 +83,7 @@ static void *gb_thread(void *arg) {
             }
         }
         for (int i = 0; i < n; i++) gb_addr[i] = found[i];
-        if (n != gb_count) { fprintf(stderr, "[boost] struct gauge ditemukan: %d (%08x %08x)\n", n, n > 0 ? found[0] : 0, n > 1 ? found[1] : 0); fflush(stderr); }
+        static int lf; if (n != gb_count && lf++ < 20) { fprintf(stderr, "[boost] struct gauge ditemukan: %d (%08x %08x)\n", n, n > 0 ? found[0] : 0, n > 1 ? found[1] : 0); fflush(stderr); }
         gb_count = n;
     }
     return NULL;
@@ -89,7 +98,7 @@ void switch_boost_tick(void) {
     if (!on) return;
     for (int i = 0; i < gb_count; i++) {
         uint32_t a = gb_addr[i];
-        if (gb_sig(a)) { uint32_t *w = (uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
+        if (gb_loose(a)) { uint32_t *w = (uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
     }
 }
 

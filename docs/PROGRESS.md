@@ -399,3 +399,6 @@ Build 171f59e (run 48495403426) seharusnya sudah memuat log diagnostik, tetapi l
 
 ## Log 86747864 (save semua stage + crash battle)
 Hook boost berjalan (hook swap aktif, thread aktif). Batas 12 baris log habis oleh pesan "pindai selesai" di menu sebelum battle, sehingga tidak ada informasi dari battle; pesan itu dihapus, hanya "kandidat" (maks 12) yang tersisa. Crash saat masuk battle stage 01space/05zedan: f_81046198+0x84c, akses guest 0x18, r8=0x90480000 (blok [r8]=0x902100c0,[r8+4]=0x10,[r8+8]=0x18, isi 0xfefefefe) -> pola alokator sama dengan crash cheat unlock_stage_full; belum dipastikan terkait save atau stage.
+
+## Boost, log 885ad878 (build d54100b)
+Struct gauge DITEMUKAN (92acb9a0 dan 966a09f0) tetapi bergantian ditemukan/hilang tiap ~2 detik: tanda tangan ketat (w[7], w[11] bendera) berubah saat gauge dipakai, sehingga tick berhenti mengisi tepat ketika boost dipakai. Perbaikan: tick dan verifikasi thread memakai gb_loose (w[0]<=10000, w[1]=w[3]=w[8..10]=0); log "[boost] struct hilang <addr>: 16 kata" (maks 8) untuk melihat field yang berubah. Belum di-build.
