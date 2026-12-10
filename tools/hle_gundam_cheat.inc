@@ -158,6 +158,47 @@ static void *gb_fill_thread(void *arg) {
     }
     return NULL;
 }
+/* pelacak amunisi (config trace_ammo, hanya diagnostik): jendela +-1 MB di sekitar gauge boost (array struct unit ada berdekatan: 9027d024, d424, d824, ...),
+   disalin tiap 50 ms; per jendela ~3 detik dicatat kata 16-bit bernilai 0..999 yang turun tepat 1 (tembakan) dan hampir tidak berubah selain itu
+   (tembakan paling banyak puluhan kali, bukan tiap frame seperti timer). Kandidat dicatat ke log dengan awalan [amunisi]; isi ulang (reload) tampil
+   sebagai kenaikan. Setelah alamat jelas, cheat unlimited_ammo tinggal menahan nilai itu. Amunisi 8-bit tidak dicakup. */
+#define AT_N 1048576u
+static void *ammo_trace_thread(void *arg) {
+    (void)arg;
+    static uint16_t prev[2 * AT_N / 2], mx[2 * AT_N / 2]; static uint8_t n1[2 * AT_N / 2], nx[2 * AT_N / 2], nu[2 * AT_N / 2];
+    uint32_t base = 0; int samples = 0, laporan = 0, tick = 0;
+    fprintf(stderr, "[amunisi] pelacak aktif (tembak terus beberapa detik di battle)\n"); fflush(stderr);
+    for (;;) {
+        usleep(50000);
+        if (gb2_n == 0) { if ((tick++ % 40) == 0) gb_scan2(); if (gb2_n == 0) { base = 0; continue; } }
+        uint32_t nb = (gb2_addr[0] & ~0xFFFu) - AT_N;
+        const uint16_t *cur = (const uint16_t *)(MEM + nb);
+        const uint32_t cnt = 2 * AT_N / 2;
+        if (nb != base) { base = nb; samples = 0; memcpy(prev, cur, sizeof prev); memset(n1, 0, sizeof n1); memset(nx, 0, sizeof nx); memset(nu, 0, sizeof nu); memset(mx, 0, sizeof mx); continue; }
+        for (uint32_t i = 0; i < cnt; i++) {
+            const uint16_t v = cur[i], o = prev[i];
+            if (v != o) {
+                if (o <= 999u && v <= 999u && v + 1u == o) { if (n1[i] < 255) n1[i]++; }
+                else if (o <= 999u && v <= 999u && v > o) { if (nu[i] < 255) nu[i]++; }
+                else { if (nx[i] < 255) nx[i]++; }
+            }
+            if (v <= 999u && v > mx[i]) mx[i] = v;
+            prev[i] = v;
+        }
+        if (++samples >= 60) {
+            int n = 0;
+            for (uint32_t i = 0; i < cnt && n < 10; i++)
+                if (n1[i] >= 2 && n1[i] <= 40 && nx[i] <= 2 && nu[i] <= 3 && cur[i] <= 999u && laporan < 60) {
+                    fprintf(stderr, "[amunisi] kandidat %08x nilai=%u maks=%u turun1=%u naik=%u lain=%u | sekitar(u16):", nb + i * 2, cur[i], mx[i], n1[i], nu[i], nx[i]);
+                    for (int k = -6; k < 6; k++) if ((int)i + k >= 0 && i + k < cnt) fprintf(stderr, " %04x", cur[i + k]);
+                    fprintf(stderr, "\n"); n++;
+                }
+            if (n) { laporan++; fflush(stderr); }
+            samples = 0; memset(n1, 0, sizeof n1); memset(nx, 0, sizeof nx); memset(nu, 0, sizeof nu); memset(mx, 0, sizeof mx);
+        }
+    }
+    return NULL;
+}
 /* diagnostik tanpa menjeda game: tiap 50 ms salin jendela +-1 MB di sekitar struct pemain, hitung kata yang terus turun (nilai <= 10000);
    kata seperti itu adalah kandidat gauge boost "hidup" yang dipakai saat boost ditahan. Dilaporkan maks 8 kali ke log. */
 #define GT_N 1048576u
@@ -294,6 +335,7 @@ void switch_boost_tick(void) {
         for (unsigned k = 0; k < sizeof tandai / sizeof *tandai; k++) if (frame_no == tandai[k]) fprintf(stderr, "[waktu] frame game %d: %ld ms sejak main\n", frame_no, gundam_boot_ms());
     }
     if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); gundam_unlock_units_start(); }
+    { static int ta; if (!ta) { ta = 1; if (switch_config("trace_ammo") != 0) { pthread_t t4; pthread_create(&t4, NULL, ammo_trace_thread, NULL); pthread_detach(t4); } } }
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;
         fprintf(stderr, "[boost] hook swap aktif, unlimited_boost=%d (build 171f59e+)\n", on); fflush(stderr);

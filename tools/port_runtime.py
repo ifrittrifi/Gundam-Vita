@@ -374,6 +374,7 @@ def add_unlock_cheat(out):
     exact(sw, '    { "profil_pc", 0, DIAGNOSTICS,',
           '    { "unlock_everything", 0, CHEAT, "true = semua stage clear + bintang penuh (255 misi) dan semua Gundam di data master terbuka, seperti save lengkap (hanya di memori)" },\n'
           '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
+          '    { "trace_ammo", 0, DIAGNOSTICS, "true = catat kandidat alamat amunisi ke log ([amunisi]); riset cheat unlimited_ammo: di battle tembak terus 5-10 detik, isi ulang (reload), ulangi" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
 
