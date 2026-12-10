@@ -379,6 +379,21 @@ def add_unlock_cheat(out):
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
 
+def add_save_log(out):
+    """Catat tiap panggilan sceAppUtilSaveDataDataSave/DataRemove ke log (diagnosis autosave yang tidak tersimpan di game versi update)."""
+    f = os.path.join(out, "TOOLS", "recomp", "hle", "hle_appdlg.c")
+    exact(f, "    uint32_t slot = c->r[0], files = c->r[1], num = c->r[2], req = STACK_ARG(c, 0);\n",
+          "    uint32_t slot = c->r[0], files = c->r[1], num = c->r[2], req = STACK_ARG(c, 0);\n"
+          "    fprintf(stderr, \"[save] DataSave slot=%u num=%u\\n\", slot ? LD32(slot) : 0xFFFFFFFFu, num);\n")
+    exact(f, "        char p[1024]; if (!LD32(it) || !save_path(GSTR(LD32(it)), p, sizeof p)) RET(APPUTIL_ERR_PARAM);\n        make_parents(p);\n",
+          "        char p[1024]; if (!LD32(it) || !save_path(GSTR(LD32(it)), p, sizeof p)) { fprintf(stderr, \"[save] jalur ditolak: %s\\n\", LD32(it) ? GSTR(LD32(it)) : \"(null)\"); RET(APPUTIL_ERR_PARAM); }\n"
+          "        fprintf(stderr, \"[save] item %u: %s ukuran=%u offset=%llu mode=%u\\n\", i, p, size, (unsigned long long)off, mode);\n        make_parents(p);\n")
+    exact(f, "        int fd = open(p, O_WRONLY | O_CREAT, 0666); if (fd < 0) RET(APPUTIL_ERR_NO_SPACE);\n",
+          "        int fd = open(p, O_WRONLY | O_CREAT, 0666); if (fd < 0) { fprintf(stderr, \"[save] gagal buka %s (errno %d)\\n\", p, errno); RET(APPUTIL_ERR_NO_SPACE); }\n")
+    exact(f, "        if (close(fd) || bad) RET(APPUTIL_ERR_NO_SPACE);\n",
+          "        if (close(fd) || bad) { fprintf(stderr, \"[save] gagal tulis %s (errno %d)\\n\", p, errno); RET(APPUTIL_ERR_NO_SPACE); }\n")
+
+
 def add_mem_report(out):
     """Baris [mem] di laporan [cpu] (tiap 600 frame): heap malloc yang benar-benar dipakai, bukan angka pesanan heap libnx."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
@@ -548,6 +563,7 @@ int main(int argc, char **argv) {
     add_unlock_cheat(out)
     add_mem_report(out)
     add_mem_dump(out)
+    add_save_log(out)
     add_obj_cache(out)
     add_surface_sync(out)
     add_config_log(out)

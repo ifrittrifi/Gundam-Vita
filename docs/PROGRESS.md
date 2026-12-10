@@ -376,3 +376,7 @@ crash.txt: memmove di rt_load_image_checked menyalin ke 0x18031C000 (di luar MEM
 
 ## Boot eboot baru: HLE sceCtrlPeekBufferPositive2
 Log 0dcd0195: semua lib dan 273 modul m2c termuat dan module_start-nya selesai (SceFace, SceSmart ikut, hasil 0), eboot baru berjalan (build 2016/06/17, SvnRev 13234) sampai abort "HLE belum ada: SceCtrl sceCtrlPeekBufferPositive2 (0x15F81E8C)". Ditambahkan hlen_sceCtrlPeekBufferPositive2 dan hlen_sceCtrlReadBufferPositive2 (alias ke ReadBufferPositive). Belum di-build, belum diuji di konsol; HLE baru lain mungkin muncul satu per satu.
+
+## Boost (versi update) dan log autosave
+- Dump boost versi update (Gundam-Switch_2.zip): gauge 10000/3320/0 di 0x92acb9a0 dan salinan 0x953909f0; tanda tangan lama tidak ada lagi. Tanda tangan baru (w[1]=w[3]=0, w[5]=1.0f, w[7]=0xaaaaaa00, w[8..10]=0, w[11]=0xaa000101, w[12..15]=1.0f) cocok tepat 2 tempat di tiap dump. gb_sig/thread pencari diperbarui.
+- Autosave tidak tersimpan di versi update: log_io=true tidak mencatat panggilan save (thread SaveDataThreadWorker(Save) jalan berulang, tidak ada baris [save]). add_save_log menambah log [save] pada sceAppUtilSaveDataDataSave (slot, jalur, ukuran, offset, mode, kegagalan open/tulis/jalur ditolak) untuk diagnosis. Belum di-build, belum diuji di konsol.

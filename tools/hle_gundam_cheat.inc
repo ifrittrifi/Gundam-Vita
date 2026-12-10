@@ -35,15 +35,17 @@ void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
 
 /* ---- boost tanpa batas (config unlimited_boost): gauge boost pemain = u32 di struct bertanda tangan tetap (dump 3 titik: 10000 penuh, 4620 setengah, 0 kosong).
    Alamat struct ada di heap game dan berubah tiap battle, jadi dicari oleh thread latar tiap 2 detik selama alamat yang tersimpan tidak lagi cocok;
-   nilainya diisi ulang ke 10000 di setiap frame. Struct ditemukan 2 salinan (0x9296b9a0 dan 0x964809f0 di dump). */
+   nilainya diisi ulang ke 10000 di setiap frame. Struct ditemukan 2 salinan. Tanda tangan eboot lama (w[2]=0x40258200 dst.) tidak ada di eboot baru; tanda tangan sekarang dari dump versi update:
+   gauge 10000/3320/0 di 0x92acb9a0 dan 0x953909f0, w[7]=0xaaaaaa00, w[11]=0xaa000101, w[12..15]=1.0f, tepat 2 kecocokan di tiap dump. */
 #include <pthread.h>
 #include <unistd.h>
 static volatile uint32_t gb_addr[8];
 static volatile int gb_count;
 static int gb_sig(uint32_t a) {
     const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[0] <= 10000u && w[2] == 0x40258200u && w[4] == 0x3f666666u && w[5] == 0x3f800000u
-        && w[7] == 0x3c003300u && w[9] == 0x3c00bb00u && w[11] == 0x24000100u;
+    return w[0] <= 10000u && w[1] == 0 && w[3] == 0 && w[5] == 0x3f800000u && w[7] == 0xaaaaaa00u
+        && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[11] == 0xaa000101u
+        && w[12] == 0x3f800000u && w[13] == 0x3f800000u && w[14] == 0x3f800000u && w[15] == 0x3f800000u;
 }
 static void *gb_thread(void *arg) {
     (void)arg;
@@ -55,7 +57,7 @@ static void *gb_thread(void *arg) {
         uint32_t found[8]; int n = 0;
         for (uint32_t a = 0x90000000u; a < 0xA0000000u && n < 8; a += 16) {
             const uint32_t *w = (const uint32_t *)(MEM + a);
-            if (w[2] == 0x40258200u && gb_sig(a)) found[n++] = a;
+            if (w[7] == 0xaaaaaa00u && gb_sig(a)) found[n++] = a;
         }
         for (int i = 0; i < n; i++) gb_addr[i] = found[i];
         gb_count = n;
