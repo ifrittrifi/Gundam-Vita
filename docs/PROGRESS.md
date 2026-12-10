@@ -408,3 +408,6 @@ Log kandidat: w[7]/w[11] BERBEDA antar unit (pemain kali ini 5555ff00/7f000101, 
 
 ## Boost: isi ulang cepat
 Pengguna melaporkan pengurangan gauge terlihat. Ditambah thread isi-ulang tiap 0,5 ms (selain tick per frame) agar pengurangan tidak sempat tampil. Belum di-build.
+
+## Boost: pelacak nilai turun-terus
+Dump memori tidak bisa dipakai saat boost ditahan (proses dump menjeda game). Ditambah thread pelacak (hanya saat unlimited_boost=true): tiap 50 ms menyalin jendela +-1 MB di sekitar struct pemain, menghitung kata (<=10000) yang terus turun selama ~3 detik, dan mencatat "[boost] turun-terus <addr> nilai=.. turun=.. naik=.." (maks 8 laporan). Dipakai untuk menemukan gauge "hidup" bila refill struct lama tidak terlihat saat boost ditahan. Belum di-build.

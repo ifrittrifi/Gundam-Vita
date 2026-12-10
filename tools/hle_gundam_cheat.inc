@@ -1,3 +1,4 @@
+#include <string.h>
 
 /* ---- cheat buka-kunci di memori: dipasang pada isi data0000.bin SESUDAH dibaca ke memori game; berkas di SD tidak disentuh.
    Baru masuk ke SD bila pemain menyimpan game (kondisi memori itulah yang ditulis).
@@ -102,12 +103,42 @@ static void *gb_fill_thread(void *arg) {
     }
     return NULL;
 }
+/* diagnostik tanpa menjeda game: tiap 50 ms salin jendela +-1 MB di sekitar struct pemain, hitung kata yang terus turun (nilai <= 10000);
+   kata seperti itu adalah kandidat gauge boost "hidup" yang dipakai saat boost ditahan. Dilaporkan maks 8 kali ke log. */
+#define GT_N 1048576u
+static void *gb_trace_thread(void *arg) {
+    (void)arg;
+    static uint32_t prev[2 * GT_N / 4]; static uint16_t dec[2 * GT_N / 4], inc[2 * GT_N / 4];
+    uint32_t base = 0; int samples = 0, laporan = 0;
+    for (;;) {
+        usleep(50000);
+        if (gb_count <= 0 || laporan >= 8) { base = 0; continue; }
+        uint32_t nb = (gb_addr[0] & ~0xFFFu) - GT_N;
+        const uint32_t *cur = (const uint32_t *)(MEM + nb);
+        if (nb != base) { base = nb; samples = 0; memcpy(prev, cur, sizeof prev); memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); continue; }
+        for (uint32_t i = 0; i < 2 * GT_N / 4; i++) {
+            uint32_t v = cur[i], o = prev[i];
+            if (v != o) { if (v < o && v <= 10000u && o <= 10000u) dec[i]++; else inc[i]++; }
+            prev[i] = v;
+        }
+        if (++samples >= 60) {   /* ~3 detik */
+            int n = 0;
+            for (uint32_t i = 0; i < 2 * GT_N / 4 && n < 6; i++)
+                if (dec[i] >= 10 && inc[i] <= 3 && nb + i * 4 != (gb_addr[0] & ~3u) ) {
+                    fprintf(stderr, "[boost] turun-terus %08x nilai=%u turun=%u naik=%u\n", nb + i * 4, cur[i], dec[i], inc[i]); n++;
+                }
+            if (n) { laporan++; fflush(stderr); }
+            samples = 0; memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc);
+        }
+    }
+    return NULL;
+}
 void switch_boost_tick(void) {
     static int on = -1;
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;
         fprintf(stderr, "[boost] hook swap aktif, unlimited_boost=%d (build 171f59e+)\n", on); fflush(stderr);
-        if (on) { pthread_t t, t2; pthread_create(&t, NULL, gb_thread, NULL); pthread_detach(t); pthread_create(&t2, NULL, gb_fill_thread, NULL); pthread_detach(t2); }
+        if (on) { pthread_t t, t2; pthread_create(&t, NULL, gb_thread, NULL); pthread_detach(t); pthread_create(&t2, NULL, gb_fill_thread, NULL); pthread_detach(t2); pthread_t t3; pthread_create(&t3, NULL, gb_trace_thread, NULL); pthread_detach(t3); }
     }
     if (!on) return;
     for (int i = 0; i < gb_count; i++) {
