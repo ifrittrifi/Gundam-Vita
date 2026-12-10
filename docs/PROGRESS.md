@@ -440,3 +440,6 @@ Laporan pengguna: L dan R tidak berfungsi. Pemetaan di switch_input.c tidak diub
 ### Boost: akar masalah (log 9b0143d5)
 Struct pemain 92ae4130 saat boost ditahan: w0=0x2094 (8340, turun), w1=5, w5=0x3fa00000 (1,25). Pelacak juga melihat w0 turun 6140->0 (turun=45 naik=0), jadi w0 ADALAH gauge hidup (dugaan "salinan tersimpan" salah). gb_loose/gb_sig mensyaratkan w1==0 dan w5==1,0 (nilai saat diam) sehingga struct gagal pemeriksaan tepat saat boost dipakai dan isi-ulang tidak jalan. Syarat w1/w5 (dan w6) dibuang. Belum di-build.
 L/R: log [input] menunjukkan tombol L (vita=100) dan R (vita=200) sampai ke lapisan input; masalah L/R ada di sisi game.
+
+### L/R tidak berfungsi — akar masalah
+Eboot memakai sceCtrlPeekBufferPositive2, yang (vita-headers) mengikat tombol L/R ke SCE_CTRL_L1/R1 (0x400/0x800), bukan LTRIGGER/RTRIGGER (0x100/0x200). HLE lama mengirim 0x100/0x200 saja, jadi game tidak melihat L/R (menu sort, spesial L+segitiga/kotak). Perbaikan: varian "2" menambah bit 0x400/0x800 saat L/R (0x100/0x200) ditekan. Belum di-build.

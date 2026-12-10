@@ -49,8 +49,20 @@ void hlen_sceKernelWaitSemaCB(CPU *c) { hlen_sceKernelWaitSema(c); }
 void hlen_sceCtrlReadBufferPositive(CPU *c);
 void hlen_sceCtrlPeekBufferPositive(CPU *c) { hlen_sceCtrlReadBufferPositive(c); }
 /* eboot baru memakai varian "2" (port, SceCtrlData*, count): tata letak sama, tombol tambahan (L2/R2/L3/R3) tidak dipakai */
-void hlen_sceCtrlPeekBufferPositive2(CPU *c) { hlen_sceCtrlReadBufferPositive(c); }
-void hlen_sceCtrlReadBufferPositive2(CPU *c) { hlen_sceCtrlReadBufferPositive(c); }
+/* varian "2" mengikat tombol bahu L/R fisik ke SCE_CTRL_L1 (0x400) / R1 (0x800), bukan LTRIGGER/RTRIGGER (0x100/0x200) seperti varian biasa
+   (komentar vita-headers ctrl.h). Game memakai varian ini, jadi L/R (menu sort, serangan spesial L+segitiga/kotak) tidak terbaca selama
+   bit 0x100/0x200 yang dikirim. Bit 0x100/0x200 tetap dikirim (sebagai L2/R2). */
+static void ctrl2_remap(CPU *c) {
+    uint32_t p = c->r[1]; int n = (int)c->r[0];
+    for (int i = 0; i < n; i++) {
+        uint32_t d = p + 0x20u * i, b = LD32(d + 8);
+        if (b & 0x100u) b |= 0x400u;
+        if (b & 0x200u) b |= 0x800u;
+        ST32(d + 8, b);
+    }
+}
+void hlen_sceCtrlPeekBufferPositive2(CPU *c) { uint32_t p = c->r[1]; hlen_sceCtrlReadBufferPositive(c); c->r[1] = p; ctrl2_remap(c); }
+void hlen_sceCtrlReadBufferPositive2(CPU *c) { uint32_t p = c->r[1]; hlen_sceCtrlReadBufferPositive(c); c->r[1] = p; ctrl2_remap(c); }
 void hlen_sceRtcGetTickResolution(CPU *c) { c->r[0] = 1000000u; }
 OK(sceAppUtilSaveDataSlotSetParam)
 OK(sceAppUtilMusicMount)
