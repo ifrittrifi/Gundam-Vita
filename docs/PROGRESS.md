@@ -468,3 +468,6 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 ### Pelacak amunisi
 - Config baru trace_ammo (DIAGNOSTICS, bawaan false): ammo_trace_thread menyalin jendela +-1 MB di sekitar gauge boost (gb2_addr[0]) tiap 50 ms dan mencatat "[amunisi] kandidat" untuk kata 16-bit 0..999 yang turun tepat 1 (2..40 kali per ~3 detik), hampir tanpa perubahan lain; naik = isi ulang. Cheat unlimited_ammo menunggu alamat yang terbukti.
 - Garis tipis di wajah (layar ADV, resolution=1.50): dugaan: tepi bilinear potongan sprite yang bertumpuk saat render diperbesar non-bulat (surface_sync juga hanya untuk resolution bulat). Belum diperbaiki; menunggu uji resolution=1.0 untuk memastikan.
+
+### Garis tipis sprite (resolution != 1.0)
+- Dikonfirmasi pengguna: normal di resolution 1.0. Dua percobaan lewat config (bawaan mati), berlaku hanya bila resolution != 1.0 dan hanya untuk tekstur berformat beralfa, tanpa mipmap, filter linear (texture.cpp configure_sampler): sprite_clamp = clamp-to-edge (cegah bilinear wrap ke sisi seberang potongan); sprite_nearest = filter point (cegah campuran dengan texel luar potongan). Belum teruji; hasil menentukan perbaikan permanen.
