@@ -143,19 +143,38 @@ static void *gb_trace_thread(void *arg) {
 static void *pool_watch_thread(void *arg) {
     (void)arg;
     const uint32_t pg = 0x90480000u; int lapor = 0; struct timespec t0; clock_gettime(CLOCK_MONOTONIC, &t0);
-    fprintf(stderr, "[pool] pemantau halaman %08x aktif\n", pg); fflush(stderr);
+    static uint32_t prev[4096]; int nprev = 0;
+    fprintf(stderr, "[pool] pemantau halaman %08x aktif (v2: telusuri daftar blok kosong)\n", pg); fflush(stderr);
     for (;;) {
-        usleep(200);
+        usleep(100);
         const volatile uint32_t *h = (const volatile uint32_t *)(MEM + pg);
-        uint32_t head = h[2];
-        if (head != 0 && (head < pg || head >= pg + 0x10000u)) {
+        uint32_t cur[4096]; int n = 0; uint32_t node = h[2]; int bad = 0;
+        while (node != 0 && n < 4096) {
+            if (node < pg + 0x10 || node >= pg + 0x10000u || (node & 3)) { bad = 1; break; }
+            cur[n++] = node;
+            node = *(const volatile uint32_t *)(MEM + node);
+        }
+        if (bad) {
             if (lapor++ < 3) {
                 struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
-                fprintf(stderr, "[pool] %ld ms: header %08x rusak, kepala=%08x:", (long)((t.tv_sec - t0.tv_sec) * 1000 + (t.tv_nsec - t0.tv_nsec) / 1000000), pg, head);
-                for (int k = 0; k < 8; k++) fprintf(stderr, " %08x", h[k]);
-                fprintf(stderr, "\n"); fflush(stderr);
+                fprintf(stderr, "[pool] %ld ms: daftar rusak setelah %d blok, nilai buruk=%08x, sebelumnya %d blok\n",
+                        (long)((t.tv_sec - t0.tv_sec) * 1000 + (t.tv_nsec - t0.tv_nsec) / 1000000), n, node, nprev);
+                fprintf(stderr, "[pool] header:"); for (int k = 0; k < 8; k++) fprintf(stderr, " %08x", h[k]);
+                fprintf(stderr, "\n");
+                if (n > 0) {
+                    uint32_t last = cur[n - 1];
+                    fprintf(stderr, "[pool] blok terakhir valid %08x:", last);
+                    for (int k = -4; k < 8; k++) fprintf(stderr, " %08x", *(const volatile uint32_t *)(MEM + last + k * 4));
+                    fprintf(stderr, "\n");
+                    int pi = -1; for (int k = 0; k < nprev; k++) if (prev[k] == last) pi = k;
+                    fprintf(stderr, "[pool] blok itu sebelumnya %s di daftar (indeks %d)\n", pi >= 0 ? "ada" : "TIDAK ada", pi);
+                }
+                fflush(stderr);
             }
-        } else if (lapor > 0 && lapor < 100) { lapor = 100; fprintf(stderr, "[pool] header %08x valid lagi\n", pg); fflush(stderr); }
+        } else {
+            nprev = n < 4096 ? n : 4096; memcpy(prev, cur, (size_t)nprev * 4);
+            if (lapor > 0 && lapor < 100) { lapor = 100; fprintf(stderr, "[pool] daftar valid lagi\n"); fflush(stderr); }
+        }
     }
     return NULL;
 }

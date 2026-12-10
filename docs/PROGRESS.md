@@ -417,3 +417,6 @@ Struct ditemukan 8 (95ecce00 95ecda10, jarak 0xC10 = satu per unit); battle berj
 
 ## Crash alokator (status 7 pada save)
 Uji pengguna: save X (253 misi status 7) crash, Y (status 5 + bintang penuh) normal, Z (45 misi status 7) tetap crash; unit yang sama tetap crash -> bukan unit, bukan ambang 50 clear. Crash selalu di pool 16-byte halaman 0x90480000 (kepala daftar blok kosong +8 = 0x18, jumlah kosong 0x746-0x748), pemanggil berbeda-beda -> korupsi terjadi lebih awal. Ditambah thread pemantau "[pool]" yang mencatat saat header halaman itu pertama kali tidak valid (log berurutan dengan langkah loading). Belum di-build.
+
+### Log pool (save X, build 1bd91b3)
+Header 90480000 pertama kali rusak (kepala daftar kosong=0x18) pada 238018 ms, beberapa frame setelah game memuat `sim:01stg/04broken/01newyark/pattern01/01stg_04broken_01newyark_pattern01_event.tbb`; crash segera setelahnya (f_81046198+0x84c, pemanggil f_813BE2E4 <- f_812A6B8C). Pemantau v2 menelusuri seluruh daftar blok kosong tiap 0,1 ms dan mencatat blok terakhir yang valid + isi sekitarnya, serta apakah blok itu ada di daftar sebelumnya. Belum di-build.
