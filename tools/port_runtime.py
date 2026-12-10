@@ -374,8 +374,6 @@ def add_unlock_cheat(out):
     exact(sw, '    { "profil_pc", 0, DIAGNOSTICS,',
           '    { "unlock_everything", 0, CHEAT, "true = semua stage clear + bintang penuh (255 misi) dan semua Gundam di data master terbuka, seperti save lengkap (hanya di memori)" },\n'
           '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
-          '    { "sprite_clamp", 0, DISPLAY, "true = tekstur sprite beralfa tanpa mipmap memakai clamp-to-edge saat resolution bukan 1.0 (menghilangkan garis tipis di sambungan potongan sprite, mis. wajah di adegan ADV)" },\n'
-          '    { "sprite_nearest", 0, DISPLAY, "true = tekstur sprite beralfa tanpa mipmap diambil tanpa interpolasi saat resolution bukan 1.0 (hilangkan garis tipis; gambar sedikit bergerigi)" },\n'
           '    { "trace_ammo", 0, DIAGNOSTICS, "true = catat kandidat alamat amunisi ke log ([amunisi]); riset cheat unlimited_ammo: di battle tembak terus 5-10 detik, isi ulang (reload), ulangi" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
@@ -450,22 +448,18 @@ def add_mem_dump(out):
 
 def add_sprite_fix(out):
     """Garis tipis di sambungan potongan sprite saat resolution != 1.0 (log 0267ab4d, adegan ADV): piksel tepi sprite diinterpolasi dengan texel
-    di luar potongan (wrap/gutter) karena render diperbesar; pada 1:1 piksel jatuh tepat di pusat texel sehingga tidak terlihat. Dua percobaan lewat config."""
+    di luar potongan (wrap/gutter) karena render diperbesar; pada 1:1 piksel jatuh tepat di pusat texel sehingga tidak terlihat. Permanen, tanpa opsi config."""
     tex = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "texture.cpp")
-    exact(tex, "void VKTextureCache::configure_sampler(",
-          'extern "C" int switch_config(const char *key);   // switch_setup.c\n\nvoid VKTextureCache::configure_sampler(')
     exact(tex, "    const SceGxmTextureAddrMode uaddr = static_cast<SceGxmTextureAddrMode>(texture.uaddr_mode);\n    const SceGxmTextureAddrMode vaddr = static_cast<SceGxmTextureAddrMode>(texture.vaddr_mode);\n",
           "    SceGxmTextureAddrMode uaddr = static_cast<SceGxmTextureAddrMode>(texture.uaddr_mode);\n    SceGxmTextureAddrMode vaddr = static_cast<SceGxmTextureAddrMode>(texture.vaddr_mode);\n")
     exact(tex, "    // create sampler\n    vk::SamplerCreateInfo sampler_info{",
-"""    {   // sprite_clamp / sprite_nearest (bawaan mati): hanya tekstur berformat beralfa, tanpa mipmap, berfilter linear, saat render diperbesar
-        static const bool fix_clamp = switch_config("sprite_clamp") != 0, fix_nearest = switch_config("sprite_nearest") != 0;
-        if ((fix_clamp || fix_nearest) && !no_linear && !has_mipmaps && state.res_multiplier != 1.0f && mag_filter == SCE_GXM_TEXTURE_FILTER_LINEAR) {
+"""    {   // garis sambungan sprite: tekstur beralfa, tanpa mipmap, filter linear, saat render diperbesar (resolution != 1.0) memakai clamp-to-edge
+        if (!no_linear && !has_mipmaps && state.res_multiplier != 1.0f && mag_filter == SCE_GXM_TEXTURE_FILTER_LINEAR) {
             switch (gxm::get_base_format(gxm::get_format(texture))) {
             case SCE_GXM_TEXTURE_BASE_FORMAT_U8U8U8U8: case SCE_GXM_TEXTURE_BASE_FORMAT_U4U4U4U4: case SCE_GXM_TEXTURE_BASE_FORMAT_U1U5U5U5:
             case SCE_GXM_TEXTURE_BASE_FORMAT_PVRT2BPP: case SCE_GXM_TEXTURE_BASE_FORMAT_PVRT4BPP: case SCE_GXM_TEXTURE_BASE_FORMAT_PVRTII2BPP:
             case SCE_GXM_TEXTURE_BASE_FORMAT_PVRTII4BPP: case SCE_GXM_TEXTURE_BASE_FORMAT_UBC2: case SCE_GXM_TEXTURE_BASE_FORMAT_UBC3:
-                if (fix_clamp) { uaddr = SCE_GXM_TEXTURE_ADDR_CLAMP; vaddr = SCE_GXM_TEXTURE_ADDR_CLAMP; }
-                if (fix_nearest) { mag_filter = SCE_GXM_TEXTURE_FILTER_POINT; min_filter = SCE_GXM_TEXTURE_FILTER_POINT; }
+                uaddr = SCE_GXM_TEXTURE_ADDR_CLAMP; vaddr = SCE_GXM_TEXTURE_ADDR_CLAMP;
                 break;
             default: break;
             }
