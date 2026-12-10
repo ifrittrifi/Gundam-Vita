@@ -396,3 +396,6 @@ Battle terjadi (stage 04broken, >9900 swap), tidak ada baris [boost]. Ditambahka
 
 ## Boost, log 462edd16
 Build 171f59e (run 48495403426) seharusnya sudah memuat log diagnostik, tetapi log tidak berisi satu pun baris [boost] (termasuk "thread pindai aktif"). Kemungkinan: NRO yang dijalankan bukan dari run itu, atau hook swap_window tidak terpanggil. Ditambahkan log "[boost] hook swap aktif, unlimited_boost=N" pada tick pertama agar tiga kemungkinan bisa dibedakan.
+
+## Log 86747864 (save semua stage + crash battle)
+Hook boost berjalan (hook swap aktif, thread aktif). Batas 12 baris log habis oleh pesan "pindai selesai" di menu sebelum battle, sehingga tidak ada informasi dari battle; pesan itu dihapus, hanya "kandidat" (maks 12) yang tersisa. Crash saat masuk battle stage 01space/05zedan: f_81046198+0x84c, akses guest 0x18, r8=0x90480000 (blok [r8]=0x902100c0,[r8+4]=0x10,[r8+8]=0x18, isi 0xfefefefe) -> pola alokator sama dengan crash cheat unlock_stage_full; belum dipastikan terkait save atau stage.

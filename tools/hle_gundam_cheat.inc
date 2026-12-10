@@ -73,7 +73,6 @@ static void *gb_thread(void *arg) {
                 fprintf(stderr, "\n");
             }
         }
-        if (n == 0 && diag_baris < 12) { diag_baris++; fprintf(stderr, "[boost] pindai selesai: tidak ada struct gauge (kandidat longgar=%d)\n", nc); }
         for (int i = 0; i < n; i++) gb_addr[i] = found[i];
         if (n != gb_count) { fprintf(stderr, "[boost] struct gauge ditemukan: %d (%08x %08x)\n", n, n > 0 ? found[0] : 0, n > 1 ? found[1] : 0); fflush(stderr); }
         gb_count = n;
