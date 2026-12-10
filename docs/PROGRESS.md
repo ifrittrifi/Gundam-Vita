@@ -373,3 +373,6 @@ Analisis save (misi 1 sebelum/sesudah clear) + eboot (bintang di [0x815E2080]+0x
 
 ## Crash saat memuat libc (delta negatif)
 crash.txt: memmove di rt_load_image_checked menyalin ke 0x18031C000 (di luar MEM). Penyebab: libc digeser turun (0x81000000 -> 0x8031C000, delta negatif 0xFF31C000), dan `MEM + p[2] + rebase_delta` dihitung 64-bit tanpa membungkus 32-bit. Perbaikan: alamat tujuan di-cast uint32_t. Modul m2c selalu digeser naik sehingga sebelumnya tidak terlihat. Belum di-build, belum diuji di konsol.
+
+## Boot eboot baru: HLE sceCtrlPeekBufferPositive2
+Log 0dcd0195: semua lib dan 273 modul m2c termuat dan module_start-nya selesai (SceFace, SceSmart ikut, hasil 0), eboot baru berjalan (build 2016/06/17, SvnRev 13234) sampai abort "HLE belum ada: SceCtrl sceCtrlPeekBufferPositive2 (0x15F81E8C)". Ditambahkan hlen_sceCtrlPeekBufferPositive2 dan hlen_sceCtrlReadBufferPositive2 (alias ke ReadBufferPositive). Belum di-build, belum diuji di konsol; HLE baru lain mungkin muncul satu per satu.

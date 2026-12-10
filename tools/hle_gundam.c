@@ -48,6 +48,9 @@ void hlen_sceKernelWaitSemaCB(CPU *c) { hlen_sceKernelWaitSema(c); }
 #include <time.h>
 void hlen_sceCtrlReadBufferPositive(CPU *c);
 void hlen_sceCtrlPeekBufferPositive(CPU *c) { hlen_sceCtrlReadBufferPositive(c); }
+/* eboot baru memakai varian "2" (port, SceCtrlData*, count): tata letak sama, tombol tambahan (L2/R2/L3/R3) tidak dipakai */
+void hlen_sceCtrlPeekBufferPositive2(CPU *c) { hlen_sceCtrlReadBufferPositive(c); }
+void hlen_sceCtrlReadBufferPositive2(CPU *c) { hlen_sceCtrlReadBufferPositive(c); }
 void hlen_sceRtcGetTickResolution(CPU *c) { c->r[0] = 1000000u; }
 OK(sceAppUtilSaveDataSlotSetParam)
 OK(sceAppUtilMusicMount)
