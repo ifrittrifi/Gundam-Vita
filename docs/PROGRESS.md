@@ -473,3 +473,7 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Dikonfirmasi pengguna: normal di resolution 1.0. Dua percobaan lewat config (bawaan mati), berlaku hanya bila resolution != 1.0 dan hanya untuk tekstur berformat beralfa, tanpa mipmap, filter linear (texture.cpp configure_sampler): sprite_clamp = clamp-to-edge (cegah bilinear wrap ke sisi seberang potongan); sprite_nearest = filter point (cegah campuran dengan texel luar potongan). Belum teruji; hasil menentukan perbaikan permanen.
 
 - Permintaan pengguna: sprite_nearest dihapus permanen; sprite_clamp dihapus dari config.ini dan clamp-to-edge kini selalu aktif (hanya saat resolution != 1.0, tekstur beralfa tanpa mipmap berfilter linear).
+
+### Garis sprite masih ada (build 90a4223)
+- Bug di perbaikan clamp: kunci cache sampler (compact_repr, texture/cache.cpp) tidak memuat format tekstur, jadi sampler hasil perbaikan dipakai bersama tekstur lain berkeadaan sama dan sebaliknya. Ditambah bit 25 "format beralfa" ke kunci (compact_repr dibuat |=).
+- Ditambah log "[sampler] fmt=.. mips=.. mag=.. min=.. u=a->b v=a->b" (maks 60 baris, hanya resolution != 1.0) untuk melihat format/keadaan sampler yang tidak tercakup.

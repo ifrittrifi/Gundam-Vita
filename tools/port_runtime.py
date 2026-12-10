@@ -452,6 +452,22 @@ def add_sprite_fix(out):
     tex = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "texture.cpp")
     exact(tex, "    const SceGxmTextureAddrMode uaddr = static_cast<SceGxmTextureAddrMode>(texture.uaddr_mode);\n    const SceGxmTextureAddrMode vaddr = static_cast<SceGxmTextureAddrMode>(texture.vaddr_mode);\n",
           "    SceGxmTextureAddrMode uaddr = static_cast<SceGxmTextureAddrMode>(texture.uaddr_mode);\n    SceGxmTextureAddrMode vaddr = static_cast<SceGxmTextureAddrMode>(texture.vaddr_mode);\n")
+    # kunci cache sampler (compact_repr) tidak memuat format tekstur: tanpa bit tambahan, sampler hasil perbaikan dipakai bersama tekstur lain
+    # berkeadaan sama (atau sebaliknya sampler biasa dipakai tekstur sprite) sehingga perbaikan tidak konsisten. Tambah bit 25 = "format beralfa".
+    cache = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "texture", "cache.cpp")
+    exact(cache, "int TextureCache::cache_and_bind_sampler(const SceGxmTexture &gxm_texture, bool is_depth, bool has_mipmaps) {\n    uint32_t compact_repr = 0;\n",
+"""int TextureCache::cache_and_bind_sampler(const SceGxmTexture &gxm_texture, bool is_depth, bool has_mipmaps) {
+    uint32_t compact_repr = 0;
+    switch (gxm::get_base_format(gxm::get_format(gxm_texture))) {
+    case SCE_GXM_TEXTURE_BASE_FORMAT_U8U8U8U8: case SCE_GXM_TEXTURE_BASE_FORMAT_U4U4U4U4: case SCE_GXM_TEXTURE_BASE_FORMAT_U1U5U5U5:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_PVRT2BPP: case SCE_GXM_TEXTURE_BASE_FORMAT_PVRT4BPP: case SCE_GXM_TEXTURE_BASE_FORMAT_PVRTII2BPP:
+    case SCE_GXM_TEXTURE_BASE_FORMAT_PVRTII4BPP: case SCE_GXM_TEXTURE_BASE_FORMAT_UBC2: case SCE_GXM_TEXTURE_BASE_FORMAT_UBC3:
+        compact_repr |= 1u << 25; break;
+    default: break;
+    }
+""")
+    exact(cache, "        compact_repr = 0b01\n", "        compact_repr |= 0b01\n")
+    exact(cache, "        compact_repr = 0b11\n", "        compact_repr |= 0b11\n")
     exact(tex, "    // create sampler\n    vk::SamplerCreateInfo sampler_info{",
 """    {   // garis sambungan sprite: tekstur beralfa, tanpa mipmap, filter linear, saat render diperbesar (resolution != 1.0) memakai clamp-to-edge
         if (!no_linear && !has_mipmaps && state.res_multiplier != 1.0f && mag_filter == SCE_GXM_TEXTURE_FILTER_LINEAR) {
@@ -463,6 +479,13 @@ def add_sprite_fix(out):
                 break;
             default: break;
             }
+        }
+        static int sampler_log;   // diagnostik: konfigurasi sampler unik (maks 60 baris) supaya terlihat tekstur mana yang tidak kena perbaikan
+        if (sampler_log < 60 && state.res_multiplier != 1.0f) {
+            sampler_log++;
+            fprintf(stderr, "[sampler] fmt=%08x mips=%d mag=%u min=%u u=%u->%u v=%u->%u\n", static_cast<unsigned>(gxm::get_base_format(gxm::get_format(texture))),
+                    has_mipmaps ? 1 : 0, static_cast<unsigned>(texture.mag_filter), static_cast<unsigned>(texture.min_filter),
+                    static_cast<unsigned>(texture.uaddr_mode), static_cast<unsigned>(uaddr), static_cast<unsigned>(texture.vaddr_mode), static_cast<unsigned>(vaddr));
         }
     }
 
