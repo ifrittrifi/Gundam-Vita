@@ -390,3 +390,6 @@ Permintaan: buka semua stage seperti save lengkap. Cheat terpisah: status 7 + bi
 
 ## Boost tidak bekerja (log a8ba30b0)
 unlimited_boost=true, battle stage 11sea dan 02colony, tidak berefek. Tanda tangan dilonggarkan (hanya w[1]=w[3]=0, w[7]=0xaaaaaa00, w[8..10]=0, w[11]=0xaa000101; tetap 2 kecocokan di ketiga dump), area pindai diperluas ke 0x90000000-0xB0000000, dan log "[boost] struct gauge ditemukan: n" ditambahkan saat jumlah kecocokan berubah, agar log berikutnya menunjukkan apakah struct ditemukan. Belum di-build, belum diuji di konsol.
+
+## Boost, log e9540422
+Battle terjadi (stage 04broken, >9900 swap), tidak ada baris [boost]. Ditambahkan diagnostik: "[boost] thread pindai aktif", "[boost] pindai selesai: tidak ada struct gauge" dan "[boost] kandidat <addr>: 16 kata" (maks 12 baris) agar tanda tangan bisa dikoreksi dari log. Autosave: retry b7411b7 tampak berhasil (tidak ada "gagal buka" setelah retry). Belum di-build.

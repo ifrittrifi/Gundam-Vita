@@ -56,16 +56,24 @@ static int gb_sig(uint32_t a) {
 }
 static void *gb_thread(void *arg) {
     (void)arg;
+    fprintf(stderr, "[boost] thread pindai aktif\n"); fflush(stderr);
     for (;;) {
         sleep(2);
         int ok = gb_count > 0;
         for (int i = 0; i < gb_count && ok; i++) if (!gb_sig(gb_addr[i])) ok = 0;
         if (ok) continue;
-        uint32_t found[8]; int n = 0;
-        for (uint32_t a = 0x90000000u; a < 0xB0000000u && n < 8; a += 16) {
+        uint32_t found[8]; int n = 0; int nc = 0; static int diag_baris;
+        for (uint32_t a = 0x90000000u; a < 0xB0000000u; a += 16) {
             const uint32_t *w = (const uint32_t *)(MEM + a);
-            if (w[7] == 0xaaaaaa00u && gb_sig(a)) found[n++] = a;
+            if (n < 8 && w[7] == 0xaaaaaa00u && gb_sig(a)) found[n++] = a;
+            else if (n == 0 && w[0] == 10000u && w[1] == 0 && w[3] == 0 && w[4] >= 0x3f000000u && w[4] <= 0x3f800000u && diag_baris < 12 && nc < 3) {
+                nc++; diag_baris++;   /* diagnostik: kandidat yang mirip gauge tetapi tidak lolos tanda tangan */
+                fprintf(stderr, "[boost] kandidat %08x:", a);
+                for (int k = 0; k < 16; k++) fprintf(stderr, " %08x", w[k]);
+                fprintf(stderr, "\n");
+            }
         }
+        if (n == 0 && diag_baris < 12) { diag_baris++; fprintf(stderr, "[boost] pindai selesai: tidak ada struct gauge (kandidat longgar=%d)\n", nc); }
         for (int i = 0; i < n; i++) gb_addr[i] = found[i];
         if (n != gb_count) { fprintf(stderr, "[boost] struct gauge ditemukan: %d (%08x %08x)\n", n, n > 0 ? found[0] : 0, n > 1 ? found[1] : 0); fflush(stderr); }
         gb_count = n;
