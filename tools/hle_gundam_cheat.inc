@@ -93,6 +93,8 @@ static void *gb_thread(void *arg) {
     return NULL;
 }
 /* isi ulang tiap 0,5 ms (bukan hanya sekali per frame) agar pengurangan oleh game tidak sempat terlihat di layar */
+/* kandidat gauge dari pelacak: alamat + nilai tertinggi yang pernah terlihat; diisi ulang oleh gb_fill_thread (maks 4) */
+static volatile uint32_t gb_cand_addr[4], gb_cand_max[4]; static volatile int gb_cand_n;
 static void *gb_fill_thread(void *arg) {
     (void)arg;
     fprintf(stderr, "[boost] isi-ulang 0,5 ms aktif\n"); fflush(stderr);
@@ -102,6 +104,10 @@ static void *gb_fill_thread(void *arg) {
             uint32_t a = gb_addr[i];
             if (gb_loose(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
         }
+        for (int i = 0; i < gb_cand_n && i < 4; i++) {
+            volatile uint32_t *w = (volatile uint32_t *)(MEM + gb_cand_addr[i]);
+            if (*w < gb_cand_max[i]) *w = gb_cand_max[i];
+        }
     }
     return NULL;
 }
@@ -110,7 +116,7 @@ static void *gb_fill_thread(void *arg) {
 #define GT_N 1048576u
 static void *gb_trace_thread(void *arg) {
     (void)arg;
-    static uint32_t prev[2 * GT_N / 4]; static uint16_t dec[2 * GT_N / 4], inc[2 * GT_N / 4];
+    static uint32_t prev[2 * GT_N / 4]; static uint16_t dec[2 * GT_N / 4], inc[2 * GT_N / 4], mx[2 * GT_N / 4];
     uint32_t base = 0; int samples = 0, laporan = 0, sepi = 0;
     fprintf(stderr, "[boost] pelacak aktif\n"); fflush(stderr);
     for (;;) {
@@ -118,22 +124,29 @@ static void *gb_trace_thread(void *arg) {
         if (gb_count <= 0 || laporan >= 8) { base = 0; continue; }
         uint32_t nb = (gb_addr[0] & ~0xFFFu) - GT_N;
         const uint32_t *cur = (const uint32_t *)(MEM + nb);
-        if (nb != base) { base = nb; samples = 0; memcpy(prev, cur, sizeof prev); memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); continue; }
+        if (nb != base) { base = nb; samples = 0; memcpy(prev, cur, sizeof prev); memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); memset(mx, 0, sizeof mx); continue; }
         for (uint32_t i = 0; i < 2 * GT_N / 4; i++) {
             uint32_t v = cur[i], o = prev[i];
             if (v != o) { if (v < o && v <= 10000u && o <= 10000u) dec[i]++; else inc[i]++; }
+            if (v <= 10000u && v > mx[i]) mx[i] = (uint16_t)v;
             prev[i] = v;
         }
         if (++samples >= 60) {   /* ~3 detik */
             int n = 0;
             for (uint32_t i = 0; i < 2 * GT_N / 4 && n < 6; i++)
                 if (dec[i] >= 6 && dec[i] > inc[i] * 2 && nb + i * 4 != (gb_addr[0] & ~3u) ) {
-                    fprintf(stderr, "[boost] turun-terus %08x nilai=%u turun=%u naik=%u\n", nb + i * 4, cur[i], dec[i], inc[i]); n++;
+                    fprintf(stderr, "[boost] turun-terus %08x nilai=%u maks=%u turun=%u naik=%u | sekitar:", nb + i * 4, cur[i], mx[i], dec[i], inc[i]); n++;
+                    for (int k = -4; k < 8; k++) if (i + k >= 0 && i + k < 2 * GT_N / 4) fprintf(stderr, " %08x", cur[i + k]);
+                    fprintf(stderr, "\n");
+                    if (dec[i] >= 10 && mx[i] >= 50 && gb_cand_n < 4) {
+                        int dup = 0; for (int j = 0; j < gb_cand_n; j++) if (gb_cand_addr[j] == nb + i * 4) dup = 1;
+                        if (!dup) { gb_cand_max[gb_cand_n] = mx[i]; gb_cand_addr[gb_cand_n] = nb + i * 4; gb_cand_n++; fprintf(stderr, "[boost] kandidat %08x diisi ulang ke %u\n", nb + i * 4, mx[i]); }
+                    }
                 }
             if (n) laporan++;
             else if (sepi++ < 6) fprintf(stderr, "[boost] pelacak hidup: struct=%d, belum ada nilai yang turun-terus\n", gb_count);
             fflush(stderr);
-            samples = 0; memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc);
+            samples = 0; memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); memset(mx, 0, sizeof mx);
         }
     }
     return NULL;
