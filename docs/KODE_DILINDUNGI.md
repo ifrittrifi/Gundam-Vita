@@ -35,3 +35,4 @@ Pelacak amunisi (trace_ammo) sudah dihapus dari source atas perintah pemilik; ch
 
 ## Aturan pengukuran
 Pengukuran dan optimasi performa selalu pada resolusi 1.5. Jangan pernah menyarankan menurunkan resolusi sebagai cara meringankan beban; resolusi tetap bisa diatur pemain di config.ini.
+Pemain bebas menaikkan resolusi. Targetnya: game tetap ringan di resolusi berapa pun. Jangan protes atau menyarankan menurunkan resolusi; bila beban naik, optimalkan kodenya.
