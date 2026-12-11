@@ -668,6 +668,15 @@ int main(int argc, char **argv) {
     exact(mb, "        recomp_modules[i].start(&c);\n",
           "        const long t_mod = gundam_ms();\n        recomp_modules[i].start(&c);\n        if (gundam_ms() - t_mod >= 200 || !strcmp(recomp_modules[i].name, \"eboot\")) fprintf(stderr, \"[waktu] module_start %s: %ld ms (total %ld ms)\\n\", recomp_modules[i].name, gundam_ms() - t_mod, gundam_ms() - t_awal);\n")
 
+    # [PEMANGKASAN] log boot: 281 modul x 2 baris ditulis satu per satu ke SD tanpa buffer di thread utama (profil: fsFileWrite = 7,8% sampel utama
+    # selama 30 detik pertama). Baris sukses dibuang; hanya modul gagal, modul lambat (>= 200 ms) dan awal eboot yang dicatat.
+    exact(mb, r"""        fprintf(stderr, "[boot] module_start %s\n", recomp_modules[i].name);
+""", r"""        if (!strcmp(recomp_modules[i].name, "eboot")) fprintf(stderr, "[boot] module_start eboot (game mulai: %ld ms sejak main)\n", gundam_ms() - t_awal);
+""")
+    exact(mb, r"""        fprintf(stderr, "[boot] module_start %s -> %08X\n", recomp_modules[i].name, c.r[0]);
+""", r"""        if (c.r[0] != 0) fprintf(stderr, "[boot] module_start %s GAGAL -> %08X\n", recomp_modules[i].name, c.r[0]);
+""")
+
     patch(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"),
           {"Senran Kagura: Estival Versus": "Mobile Suit Gundam: Extreme VS Force", "SenranEV-Vita": "Gundam-Vita",
            "Senran-Switch": "Gundam-Switch"})
