@@ -32,3 +32,6 @@ Hanya yang berlabel BOLEH-DIPANGKAS atau PEMANGKASAN yang boleh disentuh pemangk
 gb_trace_thread, gundam_stack_snapshot dan pemanggilnya ([pool-jejak]) setelah bug pool selesai,
 add_state_perf ([perf-state]), add_input_log, add_save_log, add_mem_report, adapt_profiler, add_obj_cache, log [waktu] di switch_boost_tick.
 Pelacak amunisi (trace_ammo) sudah dihapus dari source atas perintah pemilik; cheat amunisi tidak dikerjakan.
+
+## Aturan pengukuran
+Pengukuran dan optimasi performa selalu pada resolusi 1.5. Jangan pernah menyarankan menurunkan resolusi sebagai cara meringankan beban; resolusi tetap bisa diatur pemain di config.ini.
