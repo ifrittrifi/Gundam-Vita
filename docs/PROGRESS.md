@@ -486,3 +486,5 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - texture.cpp:649 "missing terminating \" character": fprintf [sampler] memakai "\n" di string Python non-raw sehingga jadi baris baru sungguhan di C++. Diperbaiki jadi "\\n" di port_runtime.py; hasil patch diperiksa: baris fprintf utuh.
 
 - Permintaan pengguna (build 8330965): garis sprite tetap ada, jadi add_sprite_fix dihapus total (clamp, bit format di cache sampler, log [sampler]). cache.cpp dan texture.cpp hanya memuat patch lama (dump TGA dan log tekstur dimatikan); tidak ada sisa kode sprite. Garis hanya hilang di resolution=1.0; penyebab belum diketahui.
+
+- Log 1ccadf5d: trace_ammo=false (tidak ada [amunisi]). Pelacak boost kini berjangkar di pola gauge (gb2), bukan struct lama yang tidak ada di battle; daftar kandidat tidak direset saat jendela pindah. Jejak pool: thread utama di f_8105F166/f_8100AE5C/f_8100B0DC, thread NU::Draw::RequestManager di f_8109743E/f_8108B014 (belum dianalisis lebih jauh, belum terbukti penulis).

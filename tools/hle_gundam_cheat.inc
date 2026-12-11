@@ -209,10 +209,13 @@ static void *gb_trace_thread(void *arg) {
     fprintf(stderr, "[boost] pelacak aktif\n"); fflush(stderr);
     for (;;) {
         usleep(50000);
-        if (gb_count <= 0) { base = 0; continue; }
-        uint32_t nb = (gb_addr[0] & ~0xFFFu) - GT_N;
+        /* jangkar jendela: pola gauge (gb2, urut naik; ambil median supaya stabil), cadangan struct lama; di battle struct lama tidak ada */
+        uint32_t anchor = 0;
+        { const int n2 = gb2_n; if (n2 > 0) anchor = gb2_addr[n2 / 2]; else if (gb_count > 0) anchor = gb_addr[0]; }
+        if (!anchor) { base = 0; continue; }
+        uint32_t nb = (anchor & ~0xFFFFFu) - GT_N / 2;
         const uint32_t *cur = (const uint32_t *)(MEM + nb);
-        if (nb != base) { base = nb; gb_cand_n = 0; samples = 0; memcpy(prev, cur, sizeof prev); memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); memset(mx, 0, sizeof mx); continue; }
+        if (nb != base) { base = nb; samples = 0; memcpy(prev, cur, sizeof prev); memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); memset(mx, 0, sizeof mx); continue; }
         for (uint32_t i = 0; i < 2 * GT_N / 4; i++) {
             uint32_t v = cur[i], o = prev[i];
             if (v != o) { if (v < o && v <= 10000u && o <= 10000u) dec[i]++; else inc[i]++; }
@@ -223,7 +226,10 @@ static void *gb_trace_thread(void *arg) {
             int n = 0;
             for (uint32_t i = 0; i < 2 * GT_N / 4 && n < 6; i++)
                 if (dec[i] >= 6 && dec[i] > inc[i] * 2 && nb + i * 4 != (gb_addr[0] & ~3u) ) {
-                    if (laporan < 8) {
+                    static uint32_t dicetak[160]; static int n_dicetak; int sudah = 0;
+                    for (int j = 0; j < n_dicetak; j++) if (dicetak[j] == nb + i * 4) sudah = 1;
+                    if (!sudah && n_dicetak < 160) {
+                        dicetak[n_dicetak++] = nb + i * 4;
                         fprintf(stderr, "[boost] turun-terus %08x nilai=%u maks=%u turun=%u naik=%u | sekitar:", nb + i * 4, cur[i], mx[i], dec[i], inc[i]); n++;
                         for (int k = -4; k < 8; k++) if (i + k >= 0 && i + k < 2 * GT_N / 4) fprintf(stderr, " %08x", cur[i + k]);
                         fprintf(stderr, "\n");
