@@ -481,3 +481,6 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 ### Log 67d11e82 (build lama 368bebf/f7f7659, tanpa [sampler])
 - Pemindai gauge menemukan 22-64 lokasi (semua unit memakai layout yang sama); batas 64 sempat tercapai (line "64 lokasi"), jadi gauge pemain bisa terpotong. Batas dinaikkan ke 512. Pengisian terbukti jalan: 9027ea24 terbaca 3186/4096 lalu 4096/4096 di pindai berikutnya.
 - Log ini hanya sampai ±70 detik (menu), belum ada adegan ADV/battle; garis sprite belum bisa dinilai.
+
+### Build gagal (logs_131592359596.zip, commit 82b30f5)
+- texture.cpp:649 "missing terminating \" character": fprintf [sampler] memakai "\n" di string Python non-raw sehingga jadi baris baru sungguhan di C++. Diperbaiki jadi "\\n" di port_runtime.py; hasil patch diperiksa: baris fprintf utuh.

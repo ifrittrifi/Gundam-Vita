@@ -483,7 +483,7 @@ def add_sprite_fix(out):
         static int sampler_log;   // diagnostik: konfigurasi sampler unik (maks 60 baris) supaya terlihat tekstur mana yang tidak kena perbaikan
         if (sampler_log < 60 && state.res_multiplier != 1.0f) {
             sampler_log++;
-            fprintf(stderr, "[sampler] fmt=%08x mips=%d mag=%u min=%u u=%u->%u v=%u->%u\n", static_cast<unsigned>(gxm::get_base_format(gxm::get_format(texture))),
+            fprintf(stderr, "[sampler] fmt=%08x mips=%d mag=%u min=%u u=%u->%u v=%u->%u\\n", static_cast<unsigned>(gxm::get_base_format(gxm::get_format(texture))),
                     has_mipmaps ? 1 : 0, static_cast<unsigned>(texture.mag_filter), static_cast<unsigned>(texture.min_filter),
                     static_cast<unsigned>(texture.uaddr_mode), static_cast<unsigned>(uaddr), static_cast<unsigned>(texture.vaddr_mode), static_cast<unsigned>(vaddr));
         }
