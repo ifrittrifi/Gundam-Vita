@@ -505,3 +505,8 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Cheat max_gp: dua nilai mata uang di save: +0x228 (maks 999999999, add 0x81001652) dan +0x4A4F0 (maks 1000000000, add 0x81001C58); mana yang berlabel GP di UI belum dipastikan, keduanya diisi penuh. Belum ter-build/teruji.
 - max_gp kini numerik: false = mati, angka = jumlah GP yang dijaga (maks 999999999); parser kunci numerik di switch_setup.c (cfg_numeric/parse_cfg/cfg_text), diuji terpisah di host.
 - max_gp diganti nama menjadi unlimited_gp (config.ini lama dengan max_gp diabaikan; kunci baru ditambahkan otomatis).
+
+## Persiapan pemangkasan beban CPU renderer
+- Log 2fb94053 (battle, 30 fps terkunci): thread renderer 14-17 ms/frame dari 33,8; rinci: draw=5,9 state=8,9 sync-surface=1,3 (draw/frame 289-416, ~21 us state per draw). Thread game jalur draw hanya 2,3 ms. CPU: renderer 58-61%, NU::Draw::RequestManager 25%, CRI Atom 5-16%.
+- Terbesar = perintah SetState (handle_set_state, state_set.cpp). Ditambahkan add_state_perf (diagnostik saja): log "[perf-state]" tiap 20 s (ms/detik dan jumlah/detik per jenis state: program, texture, uniform_buffer, ...) bila perf_report aktif. Langkah berikut: pangkas state yang terbukti dominan (mis. lewati state identik berulang) berdasarkan log ini.
+- Memori hampir habis (proses terpesan 3185/3189 MB, malloc 2091 MB) dicatat sebagai risiko terpisah.

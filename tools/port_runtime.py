@@ -344,6 +344,43 @@ if [ -s "$B/skipped.txt" ]; then
 fi""")
 
 
+def add_state_perf(out):
+    """Diagnostik performa: waktu thread renderer per jenis SetState (program, texture, uniform_buffer, ...), dilaporkan tiap 20 detik
+    sebagai "[perf-state] ..." bila perf_report aktif. Hanya mengukur; tidak mengubah perilaku."""
+    f = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "state_set.cpp")
+    exact(f, "#include <config/state.h>\n", r"""#include <config/state.h>
+#include <chrono>
+#include <cstdio>
+extern "C" int switch_config(const char *key);   // switch_setup.c
+""")
+    exact(f, "        result->second(renderer, mem, config, helper, render_context);\n", r"""#ifdef SENRAN_PORT
+        static const bool perf_on = switch_config("perf_report") != 0;
+        if (perf_on) {
+            static const char *const names[] = { "region_clip", "program", "viewport", "depth_bias", "depth_func", "depth_write", "polygon_mode", "line_width",
+                "stencil_func", "texture", "stencil_ref", "vertex_stream", "two_sided", "cull_mode", "uniform_buffer", "fragment_enable", "visibility_buffer", "visibility_index" };
+            static uint64_t ns[24], cnt[24];
+            static std::chrono::steady_clock::time_point win = std::chrono::steady_clock::now();
+            const auto t0 = std::chrono::steady_clock::now();
+            result->second(renderer, mem, config, helper, render_context);
+            const auto t1 = std::chrono::steady_clock::now();
+            const unsigned k = static_cast<unsigned>(gxm_state_to_set);
+            if (k < 24) { ns[k] += std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count(); cnt[k]++; }
+            if (t1 - win > std::chrono::seconds(20)) {
+                const double sec = std::chrono::duration<double>(t1 - win).count();
+                char line[600]; int n = std::snprintf(line, sizeof line, "[perf-state] per detik (ms, jumlah):");
+                for (unsigned i = 0; i < 18 && n < 560; i++) {
+                    if (cnt[i]) n += std::snprintf(line + n, sizeof line - n, " %s=%.0f/%.0f", names[i], ns[i] / 1e6 / sec, cnt[i] / sec);
+                    ns[i] = cnt[i] = 0;
+                }
+                std::fprintf(stderr, "%s\n", line);
+                win = t1;
+            }
+        } else
+#endif
+        result->second(renderer, mem, config, helper, render_context);
+""")
+
+
 def add_unlock_cheat(out):
     """Cheat buka-kunci di memori (config: unlock_everything): isi data0000.bin dipatch sesudah dibaca ke memori game."""
     tools = os.path.dirname(os.path.abspath(__file__))
@@ -621,6 +658,7 @@ int main(int argc, char **argv) {
 
     add_m2c_rebase(out)
     add_unlock_cheat(out)
+    add_state_perf(out)
     add_mem_report(out)
     add_mem_dump(out)
     add_save_log(out)
