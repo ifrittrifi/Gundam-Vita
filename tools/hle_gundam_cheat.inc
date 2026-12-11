@@ -165,7 +165,7 @@ static void *gb_fill_thread(void *arg) {
 
 /* pelacak amunisi 2: HUD memperlihatkan tiga senjata dengan angka (rifle 1..5, saber 1, senjata ke-3 100). Cari tripel kata 32-bit
    {X, 1, 100} (X<=5, jarak 1..4 kata) di heap, lalu catat tiap X yang berubah (tembak -> turun, reload -> naik). */
-#define AT3_MAX 6000
+#define AT3_MAX 20000
 static uint32_t at3_addr[AT3_MAX], at3_last[AT3_MAX]; static int at3_n;
 static void at3_scan(void) {
     int n = 0;
@@ -173,7 +173,7 @@ static void at3_scan(void) {
         const uint32_t *w = (const uint32_t *)(MEM + a);
         if (w[0] != 100u) continue;
         for (int s = 1; s <= 4; s++) {
-            if (w[-s] == 1u && w[-2 * s] <= 5u && w[-2 * s] >= 1u) { at3_addr[n] = a - 2 * s * 4; at3_last[n] = w[-2 * s]; n++; break; }
+            if (w[-s] == 1u && w[-2 * s] <= 99u && w[-2 * s] >= 1u) { at3_addr[n] = a - 2 * s * 4; at3_last[n] = w[-2 * s]; n++; break; }
         }
     }
     at3_n = n;
@@ -188,7 +188,7 @@ static void *ammo_trace3_thread(void *arg) {
         for (int i = 0; i < at3_n; i++) {
             const uint32_t v = *(const volatile uint32_t *)(MEM + at3_addr[i]);
             if (v != at3_last[i]) {
-                if (dilapor < 400 && v <= 5u) { dilapor++; fprintf(stderr, "[amunisi3] %08x: %u -> %u\n", at3_addr[i], at3_last[i], v); }
+                if (dilapor < 600 && v <= 99u) { dilapor++; fprintf(stderr, "[amunisi3] %08x: %u -> %u\n", at3_addr[i], at3_last[i], v); }
                 at3_last[i] = v;
             }
         }

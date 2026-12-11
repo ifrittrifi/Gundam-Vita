@@ -492,3 +492,4 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Log 2fb94053 (trace_ammo=true): gauge boost hidup di 91d7585c berpola {15,fffffe91,0,1000,VALUE,0,1000,0,ffffffff*4}; gb_sig2 lama menuntut w[-4]==ffffffff dan w[-3]==0 sehingga tidak cocok -> tidak diisi. Syarat itu dibuang. Kandidat [amunisi] 16-bit hanya header pool/penghitung kecil (bukan amunisi); jendela pelacak amunisi dibuat tetap 0x90200000..0x90400000 (tidak lagi berpindah mengikuti gb2).
 
 - Video battle: HUD senjata menampilkan angka 4 (rifle, maks 5), 1 (saber), 100 (senjata ke-3), tiap angka dengan bar. Ditambah pelacak [amunisi3]: cari tripel kata {X(1..5),1,100} (jarak 1..4 kata) di heap tiap 10 s, lapor tiap X yang berubah (maks 400 baris). Pelacak 16-bit lama tetap.
+- [amunisi3]: batas X dilonggarkan 1..99 (maks amunisi berbeda tiap unit), cap 20000 tripel, 600 baris.
