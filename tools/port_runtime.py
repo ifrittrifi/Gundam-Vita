@@ -420,7 +420,6 @@ def add_unlock_cheat(out):
           '    { "unlimited_gp", 0, CHEAT, "false = mati; angka (mis. 500000) = GP dijaga tetap sebesar angka itu (maks 999999999; hanya di memori sampai game disimpan)" },\n'
           '    { "max_unit_level", 0, CHEAT, "true = EXP semua Gundam 1000 (level MAX): seluruh link skill level 2..MAX ikut terbuka (hanya di memori sampai game disimpan)" },\n'
           '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
-          '    { "trace_ammo", 0, DIAGNOSTICS, "true = catat kandidat alamat amunisi ke log ([amunisi]); riset cheat unlimited_ammo: di battle tembak terus 5-10 detik, isi ulang (reload), ulangi" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
     exact(sw, "static void write_config(void) {\n", r"""/* kunci numerik: false = mati, angka = jumlahnya (maks 999999999) */

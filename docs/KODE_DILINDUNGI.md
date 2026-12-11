@@ -29,6 +29,6 @@ Hanya yang berlabel BOLEH-DIPANGKAS atau PEMANGKASAN yang boleh disentuh pemangk
 | dump_memori | add_mem_dump, hle_gundam_memdump.inc | alat riset cheat; L3+R3 |
 
 ## BOLEH DIPANGKAS (diagnostik)
-gb_trace_thread, ammo_trace_thread, ammo_trace3_thread/at3_scan (cheat amunisi ditunda), gundam_stack_snapshot dan pemanggilnya ([pool-jejak]) setelah bug pool selesai,
+gb_trace_thread, gundam_stack_snapshot dan pemanggilnya ([pool-jejak]) setelah bug pool selesai,
 add_state_perf ([perf-state]), add_input_log, add_save_log, add_mem_report, adapt_profiler, add_obj_cache, log [waktu] di switch_boost_tick.
-Config trace_ammo ikut hilang bila pelacak amunisi dibuang.
+Pelacak amunisi (trace_ammo) sudah dihapus dari source atas perintah pemilik; cheat amunisi tidak dikerjakan.

@@ -511,3 +511,4 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Terbesar = perintah SetState (handle_set_state, state_set.cpp). Ditambahkan add_state_perf (diagnostik saja): log "[perf-state]" tiap 20 s (ms/detik dan jumlah/detik per jenis state: program, texture, uniform_buffer, ...) bila perf_report aktif. Langkah berikut: pangkas state yang terbukti dominan (mis. lewati state identik berulang) berdasarkan log ini.
 - Memori hampir habis (proses terpesan 3185/3189 MB, malloc 2091 MB) dicatat sebagai risiko terpisah.
 - Label pemangkasan ditambahkan di kode dan docs/KODE_DILINDUNGI.md (FIX-BUG / CHEAT dilindungi; diagnostik boleh dipangkas).
+- trace_ammo dan seluruh pelacak amunisi (ammo_trace_thread, at3_*) dihapus dari source atas perintah pemilik; cheat amunisi dibatalkan.
