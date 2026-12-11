@@ -373,14 +373,14 @@ def add_unlock_cheat(out):
     exact(sw, '"PERFORMANCE", "DIAGNOSTICS (biarkan false saat bermain biasa)"', '"PERFORMANCE", "CHEAT (hanya di memori; berkas save tidak berubah sampai kamu menyimpan game)", "DIAGNOSTICS (biarkan false saat bermain biasa)"')
     exact(sw, '    { "profil_pc", 0, DIAGNOSTICS,',
           '    { "unlock_everything", 0, CHEAT, "true = semua stage clear + bintang penuh (255 misi) dan semua Gundam di data master terbuka, seperti save lengkap (hanya di memori)" },\n'
-          '    { "max_gp", 0, CHEAT, "false = mati; angka (mis. 500000) = GP dijaga tetap sebesar angka itu (maks 999999999; hanya di memori sampai game disimpan)" },\n'
+          '    { "unlimited_gp", 0, CHEAT, "false = mati; angka (mis. 500000) = GP dijaga tetap sebesar angka itu (maks 999999999; hanya di memori sampai game disimpan)" },\n'
           '    { "max_unit_level", 0, CHEAT, "true = EXP semua Gundam 1000 (level MAX): seluruh link skill level 2..MAX ikut terbuka (hanya di memori sampai game disimpan)" },\n'
           '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
           '    { "trace_ammo", 0, DIAGNOSTICS, "true = catat kandidat alamat amunisi ke log ([amunisi]); riset cheat unlimited_ammo: di battle tembak terus 5-10 detik, isi ulang (reload), ulangi" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
     exact(sw, "static void write_config(void) {\n", r"""/* kunci numerik: false = mati, angka = jumlahnya (maks 999999999) */
-static int cfg_numeric(const char *key) { return !strcmp(key, "max_gp"); }
+static int cfg_numeric(const char *key) { return !strcmp(key, "unlimited_gp"); }
 static int parse_cfg(const char *key, const char *text) {
     if (!cfg_numeric(key)) return parse_bool(text);
     if (!strcasecmp(text, "false") || !strcasecmp(text, "off")) return 0;

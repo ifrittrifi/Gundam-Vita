@@ -16,7 +16,7 @@ static void gc_set(uint8_t *buf, uint64_t off, size_t n, uint64_t pos, uint8_t v
      yang membaca jumlah unit dari data master game (tabel di [0x8156B144], +0xC = jumlah) setelah master dimuat. */
 void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     static int logged;
-    { const int gp = switch_config("max_gp");   /* GP (uang/poin) di 0x228 (maks game 999999999); nilai config = jumlah GP */
+    { const int gp = switch_config("unlimited_gp");   /* GP (uang/poin) di 0x228 (maks game 999999999); nilai config = jumlah GP */
       if (gp > 0) {
         gc_set(buf, off, n, 0x228u, gp & 0xFF); gc_set(buf, off, n, 0x229u, (gp >> 8) & 0xFF); gc_set(buf, off, n, 0x22Au, (gp >> 16) & 0xFF); gc_set(buf, off, n, 0x22Bu, (gp >> 24) & 0xFF);
         gc_set(buf, off, n, 0x4A4F0u, gp & 0xFF); gc_set(buf, off, n, 0x4A4F1u, (gp >> 8) & 0xFF); gc_set(buf, off, n, 0x4A4F2u, (gp >> 16) & 0xFF); gc_set(buf, off, n, 0x4A4F3u, (gp >> 24) & 0xFF);   /* mata uang kedua (0x81000804 / 0x81001C58) */
@@ -93,20 +93,20 @@ void gundam_maxlevel_start(void) {
     pthread_t t; pthread_create(&t, NULL, gundam_maxlevel_thread, NULL); pthread_detach(t);
 }
 
-/* max_gp: GP (u32 di save+0x228, getter/setter di sekitar 0x810012AA, dijepit 999999999) dijaga penuh di memori */
+/* unlimited_gp: GP (u32 di save+0x228, getter/setter di sekitar 0x810012AA, dijepit 999999999) dijaga penuh di memori */
 static void *gundam_gp_thread(void *arg) {
-    (void)arg; int ok = 0; const uint32_t gp = (uint32_t)switch_config("max_gp");
+    (void)arg; int ok = 0; const uint32_t gp = (uint32_t)switch_config("unlimited_gp");
     for (;;) {
         sleep(1);
         uint32_t save = *(const volatile uint32_t *)(MEM + 0x8162EF00u);
         if (save < 0x80000000u || save >= 0xB0000000u) continue;
         volatile uint32_t *a = (volatile uint32_t *)(MEM + save + 0x228u), *b = (volatile uint32_t *)(MEM + save + 0x4A4F0u);
-        if (*a != gp || *b != gp) { *a = gp; *b = gp; if (!ok) { ok = 1; fprintf(stderr, "[cheat] max_gp: GP diset %u\n", gp); } }
+        if (*a != gp || *b != gp) { *a = gp; *b = gp; if (!ok) { ok = 1; fprintf(stderr, "[cheat] unlimited_gp: GP diset %u\n", gp); } }
     }
     return NULL;
 }
 void gundam_gp_start(void) {
-    if (switch_config("max_gp") <= 0) return;
+    if (switch_config("unlimited_gp") <= 0) return;
     pthread_t t; pthread_create(&t, NULL, gundam_gp_thread, NULL); pthread_detach(t);
 }
 
