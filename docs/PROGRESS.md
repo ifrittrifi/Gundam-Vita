@@ -514,3 +514,8 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - trace_ammo dan seluruh pelacak amunisi (ammo_trace_thread, at3_*) dihapus dari source atas perintah pemilik; cheat amunisi dibatalkan.
 
 - ATURAN PENGUKURAN (perintah pemilik): semua pengukuran performa dan optimasi dilakukan pada resolusi 1.5 (bawaan). Dilarang menyarankan menurunkan resolusi untuk meringankan beban GPU/CPU; itu bukan optimasi. Opsi resolution tetap ada dan tetap ditulis di config.ini (bukan terkunci). Pengunci resolusi (d101750) dibatalkan lewat revert.
+
+## Log 59f6181b (resolusi 1.5, profil_pc=true, max_unit_level=true)
+- [perf-state] pada battle: SEMUA beban SetState berasal dari texture = 200-233 ms/detik (4000-5500 set/detik, ~44 us per set); program/uniform/vertex/cull/depth masing-masing <= 8 ms/detik. Profil renderer: XXH3_hashLong 6,4% sampel (hash data tekstur). Penyebab: pemetaan memori "Disabled" -> tiap tekstur di-hash ulang tiap generasi hash; generasi dinaikkan oleh hampir semua perintah non-draw/non-state (SetContext dll; 14 render pass per frame di battle).
+- Tambahan add_hash_lazy: config texture_hash_hemat (PERFORMANCE, bawaan true): perintah yang pasti tidak menulis memori guest tidak menaikkan generasi. [perf-state] kini menampilkan "invalidasi-hash: jalan/lewat per detik". Belum ter-build/teruji. Pembanding: texture=... ms/detik dengan true vs false.
+- Catatan lain: profil_pc=true menyala di log ini (memperlambat; ukuran perf tidak murni); "[save] buka data0000.bin gagal (errno 5)" sekali saat startup lalu pulih; frame game 1 pada 8613 ms sejak main.

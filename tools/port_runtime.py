@@ -374,7 +374,7 @@ extern "C" int switch_config(const char *key);   // switch_setup.c
             if (k < 24) { ns[k] += std::chrono::duration_cast<std::chrono::nanoseconds>(t1 - t0).count(); cnt[k]++; }
             if (t1 - win > std::chrono::seconds(20)) {
                 const double sec = std::chrono::duration<double>(t1 - win).count();
-                char line[600]; int n = std::snprintf(line, sizeof line, "[perf-state] per detik (ms, jumlah):");
+                char line[1000]; int n = std::snprintf(line, sizeof line, "[perf-state] per detik (ms, jumlah):");
                 for (unsigned i = 0; i < 18 && n < 560; i++) {
                     if (cnt[i]) n += std::snprintf(line + n, sizeof line - n, " %s=%.0f/%.0f", names[i], ns[i] / 1e6 / sec, cnt[i] / sec);
                     ns[i] = cnt[i] = 0;
@@ -386,6 +386,68 @@ extern "C" int switch_config(const char *key);   // switch_setup.c
 #endif
         result->second(renderer, mem, config, helper, render_context);
 """)
+
+
+def add_hash_lazy(out):
+    """[PEMANGKASAN: boleh diperluas] Hash tekstur (XXH3, ~seluruh beban SetState di log battle: texture=200-230 ms/detik) dihitung ulang
+    tiap "generasi"; generasi dinaikkan oleh hampir semua perintah selain draw/state. Dengan texture_hash_hemat, perintah yang pasti tidak
+    menulis memori guest (SetContext, MidSceneFlush, Nop, Signal*, NewFrame, SetScreenFilter, Create/Destroy*) tidak lagi menaikkan generasi.
+    WaitSyncObject, SyncSurfaceData, Transfer*, MemoryMap/Unmap tetap menaikkan. Hitungan dilaporkan di [perf-state]."""
+    rend = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src")
+    b = os.path.join(rend, "batch.cpp")
+    exact(b, 'extern "C" int switch_config(const char *key);   // switch_setup.c\n',
+          'extern "C" int switch_config(const char *key);   // switch_setup.c\n'
+          'extern "C" { unsigned long long senran_inval_run = 0, senran_inval_skip = 0; }   // dilaporkan di [perf-state] (state_set.cpp)\n')
+    exact(b, "    default: return 6;\n    }\n}\n#endif\n", r"""    default: return 6;
+    }
+}
+// true = perintah ini pasti tidak menulis memori guest, jadi hash tekstur yang sudah dihitung tetap berlaku
+static bool senran_keep_hashes(CommandOpcode opcode) {
+    static const bool lazy = switch_config("texture_hash_hemat") != 0;
+    if (!lazy) return false;
+    switch (opcode) {
+    case CommandOpcode::SetContext:
+    case CommandOpcode::MidSceneFlush:
+    case CommandOpcode::Nop:
+    case CommandOpcode::SignalSyncObject:
+    case CommandOpcode::SignalNotification:
+    case CommandOpcode::NewFrame:
+    case CommandOpcode::SetScreenFilter:
+    case CommandOpcode::CreateContext:
+    case CommandOpcode::CreateRenderTarget:
+    case CommandOpcode::DestroyRenderTarget:
+    case CommandOpcode::DestroyContext: return true;
+    default: return false;
+    }
+}
+#endif
+""")
+    exact(b, """        if (cmd->opcode != CommandOpcode::Draw && cmd->opcode != CommandOpcode::SetState)
+            state.get_texture_cache()->invalidate_hashes();
+""", r"""        if (cmd->opcode != CommandOpcode::Draw && cmd->opcode != CommandOpcode::SetState) {
+#if defined(SENRAN_PORT) && defined(__SWITCH__)
+            if (senran_keep_hashes(cmd->opcode)) {
+                senran_inval_skip++;
+            } else {
+                senran_inval_run++;
+                state.get_texture_cache()->invalidate_hashes();
+            }
+#else
+            state.get_texture_cache()->invalidate_hashes();
+#endif
+        }
+""")
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    exact(sw, '    { "perf_report", 1, PERFORMANCE,',
+          '    { "texture_hash_hemat", 1, PERFORMANCE, "Vulkan: hash tekstur tidak dihitung ulang setelah perintah yang pasti tidak menulis memori guest (SetContext dll); false = perilaku Vita3K asli bila ada tekstur basi/glitch" },\n'
+          '    { "perf_report", 1, PERFORMANCE,')
+    f = os.path.join(rend, "state_set.cpp")
+    exact(f, 'extern "C" int switch_config(const char *key);   // switch_setup.c\n',
+          'extern "C" int switch_config(const char *key);   // switch_setup.c\nextern "C" unsigned long long senran_inval_run, senran_inval_skip;   // batch.cpp\n')
+    exact(f, '                std::fprintf(stderr, "%s\\n", line);\n',
+          '                n += std::snprintf(line + n, sizeof line - n, " | invalidasi-hash: jalan=%.0f lewat=%.0f per detik", senran_inval_run / sec, senran_inval_skip / sec);\n'
+          '                senran_inval_run = senran_inval_skip = 0;\n'
+          '                std::fprintf(stderr, "%s\\n", line);\n')
 
 
 def add_unlock_cheat(out):
@@ -665,6 +727,7 @@ int main(int argc, char **argv) {
     add_m2c_rebase(out)
     add_unlock_cheat(out)
     add_state_perf(out)
+    add_hash_lazy(out)
     add_mem_report(out)
     add_mem_dump(out)
     add_save_log(out)
