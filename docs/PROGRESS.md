@@ -493,3 +493,11 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 
 - Video battle: HUD senjata menampilkan angka 4 (rifle, maks 5), 1 (saber), 100 (senjata ke-3), tiap angka dengan bar. Ditambah pelacak [amunisi3]: cari tripel kata {X(1..5),1,100} (jarak 1..4 kata) di heap tiap 10 s, lapor tiap X yang berubah (maks 400 baris). Pelacak 16-bit lama tetap.
 - [amunisi3]: batas X dilonggarkan 1..99 (maks amunisi berbeda tiap unit), cap 20000 tripel, 600 baris.
+
+## Link skill / level unit (analisis eboot, belum ada perubahan kode)
+- Level unit = fungsi dari EXP di slot unit save: offset 0x25C + id*0x4C + 0x04 (s32). Getter 0x81001842, setter 0x81001858, tambah 0x8100186E. Maks EXP 1000 (0x3E8).
+- Fungsi hitung level: 0x81005378(master, tipe_pertumbuhan, exp) -> 1..6; tipe diambil dari byte master unit (+0x29 pada rekaman 0x8C). 6 = MAX.
+  tipe 1: batas level 2..6 = exp 200/400/600/800/1000; tipe 2: 100/200/300/400/1000; tipe 3: 600/700/800/900/1000; tipe 0: selalu level 1.
+- 5 link skill = level 2,3,4,5,MAX(6) sesuai keterangan pengguna. Data efek ada di Common/CharacterLinkEffect.mbb (indeks master 21; file ada di psarc, tidak ada di repo/eboot), aset visual chr/Unit/%s/Link/link.gtx|g3pt.
+- Semua tipe mencapai MAX pada exp 1000 -> menulis exp=1000 pada unit membuka seluruh link skill (belum diuji; hubungan level->link skill belum dibuktikan lewat kode pemakai CharacterLinkEffect).
+- Save contoh: unit 0 exp=0x51 (81), unit 4 exp=5, lainnya 0.
