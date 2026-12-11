@@ -503,3 +503,4 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Save contoh: unit 0 exp=0x51 (81), unit 4 exp=5, lainnya 0.
 - Cheat max_unit_level (CHEAT, default false): EXP semua unit master = 1000 (saat save dibaca id 0..107 + thread tiap 2 s) -> level MAX, link skill terbuka; belum ter-build/teruji.
 - Cheat max_gp: dua nilai mata uang di save: +0x228 (maks 999999999, add 0x81001652) dan +0x4A4F0 (maks 1000000000, add 0x81001C58); mana yang berlabel GP di UI belum dipastikan, keduanya diisi penuh. Belum ter-build/teruji.
+- max_gp kini numerik: false = mati, angka = jumlah GP yang dijaga (maks 999999999); parser kunci numerik di switch_setup.c (cfg_numeric/parse_cfg/cfg_text), diuji terpisah di host.

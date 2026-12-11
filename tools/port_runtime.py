@@ -373,11 +373,36 @@ def add_unlock_cheat(out):
     exact(sw, '"PERFORMANCE", "DIAGNOSTICS (biarkan false saat bermain biasa)"', '"PERFORMANCE", "CHEAT (hanya di memori; berkas save tidak berubah sampai kamu menyimpan game)", "DIAGNOSTICS (biarkan false saat bermain biasa)"')
     exact(sw, '    { "profil_pc", 0, DIAGNOSTICS,',
           '    { "unlock_everything", 0, CHEAT, "true = semua stage clear + bintang penuh (255 misi) dan semua Gundam di data master terbuka, seperti save lengkap (hanya di memori)" },\n'
-          '    { "max_gp", 0, CHEAT, "true = GP (poin/uang) selalu 999999999 (hanya di memori sampai game disimpan)" },\n'
+          '    { "max_gp", 0, CHEAT, "false = mati; angka (mis. 500000) = GP dijaga tetap sebesar angka itu (maks 999999999; hanya di memori sampai game disimpan)" },\n'
           '    { "max_unit_level", 0, CHEAT, "true = EXP semua Gundam 1000 (level MAX): seluruh link skill level 2..MAX ikut terbuka (hanya di memori sampai game disimpan)" },\n'
           '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
           '    { "trace_ammo", 0, DIAGNOSTICS, "true = catat kandidat alamat amunisi ke log ([amunisi]); riset cheat unlimited_ammo: di battle tembak terus 5-10 detik, isi ulang (reload), ulangi" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
+
+    exact(sw, "static void write_config(void) {\n", r"""/* kunci numerik: false = mati, angka = jumlahnya (maks 999999999) */
+static int cfg_numeric(const char *key) { return !strcmp(key, "max_gp"); }
+static int parse_cfg(const char *key, const char *text) {
+    if (!cfg_numeric(key)) return parse_bool(text);
+    if (!strcasecmp(text, "false") || !strcasecmp(text, "off")) return 0;
+    if (!strcasecmp(text, "true") || !strcasecmp(text, "on")) return 999999999;
+    size_t n = strlen(text);
+    if (n == 0 || strspn(text, "0123456789") != n) return -1;
+    if (n > 9) return 999999999;
+    return atoi(text);
+}
+static const char *cfg_text(unsigned i, char *buf, size_t sz) {
+    if (cfg_numeric(config[i].key) && config[i].value > 0) { snprintf(buf, sz, "%d", config[i].value); return buf; }
+    return config[i].value ? "true" : "false";
+}
+
+static void write_config(void) {
+""")
+    exact(sw, 'if (config[i].group == group) fprintf(f, "# %s\\n%s=%s\\n", config[i].note, config[i].key, config[i].value ? "true" : "false");',
+          'if (config[i].group == group) { char nb[16]; fprintf(f, "# %s\\n%s=%s\\n", config[i].note, config[i].key, cfg_text(i, nb, sizeof nb)); }')
+    exact(sw, "const int value = parse_bool(text);", "const int value = parse_cfg(config[i].key, text);")
+    exact(sw, 'if (!strcmp(text, "0") || !strcmp(text, "1")) old_format = 1;', 'if ((!strcmp(text, "0") || !strcmp(text, "1")) && !cfg_numeric(key)) old_format = 1;')
+    exact(sw, 'fprintf(stderr, "[config] %s=%s\\n", config[i].key, config[i].value ? "true" : "false");',
+          '{ char nb[16]; fprintf(stderr, "[config] %s=%s\\n", config[i].key, cfg_text(i, nb, sizeof nb)); }')
 
 
 def add_input_log(out):

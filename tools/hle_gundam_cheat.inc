@@ -16,10 +16,11 @@ static void gc_set(uint8_t *buf, uint64_t off, size_t n, uint64_t pos, uint8_t v
      yang membaca jumlah unit dari data master game (tabel di [0x8156B144], +0xC = jumlah) setelah master dimuat. */
 void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     static int logged;
-    if (switch_config("max_gp")) {   /* GP (uang/poin) di 0x228, maks game 999999999 = 0x3B9AC9FF */
-        gc_set(buf, off, n, 0x228u, 0xFF); gc_set(buf, off, n, 0x229u, 0xC9); gc_set(buf, off, n, 0x22Au, 0x9A); gc_set(buf, off, n, 0x22Bu, 0x3B);
-        gc_set(buf, off, n, 0x4A4F0u, 0x00); gc_set(buf, off, n, 0x4A4F1u, 0xCA); gc_set(buf, off, n, 0x4A4F2u, 0x9A); gc_set(buf, off, n, 0x4A4F3u, 0x3B);   /* mata uang kedua, maks 1000000000 (0x81000804 / 0x81001C58) */
-    }
+    { const int gp = switch_config("max_gp");   /* GP (uang/poin) di 0x228 (maks game 999999999); nilai config = jumlah GP */
+      if (gp > 0) {
+        gc_set(buf, off, n, 0x228u, gp & 0xFF); gc_set(buf, off, n, 0x229u, (gp >> 8) & 0xFF); gc_set(buf, off, n, 0x22Au, (gp >> 16) & 0xFF); gc_set(buf, off, n, 0x22Bu, (gp >> 24) & 0xFF);
+        gc_set(buf, off, n, 0x4A4F0u, gp & 0xFF); gc_set(buf, off, n, 0x4A4F1u, (gp >> 8) & 0xFF); gc_set(buf, off, n, 0x4A4F2u, (gp >> 16) & 0xFF); gc_set(buf, off, n, 0x4A4F3u, (gp >> 24) & 0xFF);   /* mata uang kedua (0x81000804 / 0x81001C58) */
+      } }
     if (switch_config("max_unit_level")) {   /* EXP unit (+0x04 slot unit) = 1000 -> level MAX, semua link skill (level 2..MAX) terbuka */
         for (uint32_t id = 0; id <= 107; id++) {
             uint64_t b = 0x25Cu + 0x4Cu * id + 4u;
@@ -94,20 +95,18 @@ void gundam_maxlevel_start(void) {
 
 /* max_gp: GP (u32 di save+0x228, getter/setter di sekitar 0x810012AA, dijepit 999999999) dijaga penuh di memori */
 static void *gundam_gp_thread(void *arg) {
-    (void)arg; int ok = 0;
+    (void)arg; int ok = 0; const uint32_t gp = (uint32_t)switch_config("max_gp");
     for (;;) {
         sleep(1);
         uint32_t save = *(const volatile uint32_t *)(MEM + 0x8162EF00u);
         if (save < 0x80000000u || save >= 0xB0000000u) continue;
-        volatile uint32_t *gp = (volatile uint32_t *)(MEM + save + 0x228u);
-        volatile uint32_t *gp2 = (volatile uint32_t *)(MEM + save + 0x4A4F0u);
-        if (*gp2 != 1000000000u) *gp2 = 1000000000u;
-        if (*gp != 999999999u) { *gp = 999999999u; if (!ok) { ok = 1; fprintf(stderr, "[cheat] max_gp: +0x228=999999999, +0x4A4F0=1000000000\n"); } }
+        volatile uint32_t *a = (volatile uint32_t *)(MEM + save + 0x228u), *b = (volatile uint32_t *)(MEM + save + 0x4A4F0u);
+        if (*a != gp || *b != gp) { *a = gp; *b = gp; if (!ok) { ok = 1; fprintf(stderr, "[cheat] max_gp: GP diset %u\n", gp); } }
     }
     return NULL;
 }
 void gundam_gp_start(void) {
-    if (!switch_config("max_gp")) return;
+    if (switch_config("max_gp") <= 0) return;
     pthread_t t; pthread_create(&t, NULL, gundam_gp_thread, NULL); pthread_detach(t);
 }
 
