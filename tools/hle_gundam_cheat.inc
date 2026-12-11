@@ -16,6 +16,12 @@ static void gc_set(uint8_t *buf, uint64_t off, size_t n, uint64_t pos, uint8_t v
      yang membaca jumlah unit dari data master game (tabel di [0x8156B144], +0xC = jumlah) setelah master dimuat. */
 void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     static int logged;
+    if (switch_config("max_unit_level")) {   /* EXP unit (+0x04 slot unit) = 1000 -> level MAX, semua link skill (level 2..MAX) terbuka */
+        for (uint32_t id = 0; id <= 107; id++) {
+            uint64_t b = 0x25Cu + 0x4Cu * id + 4u;
+            gc_set(buf, off, n, b, 0xE8); gc_set(buf, off, n, b + 1, 0x03); gc_set(buf, off, n, b + 2, 0); gc_set(buf, off, n, b + 3, 0);
+        }
+    }
     if (!switch_config("unlock_everything")) return;
     for (uint32_t id = 1; id < 256; id++) {
         uint64_t b = 0x4E5Cu + 0x45u * id;
@@ -57,6 +63,29 @@ static void *gundam_unlock_units_thread(void *arg) {
 void gundam_unlock_units_start(void) {
     if (!switch_config("unlock_everything")) return;
     pthread_t t; pthread_create(&t, NULL, gundam_unlock_units_thread, NULL); pthread_detach(t);
+}
+
+/* max_unit_level: EXP unit (s32 di slot unit +0x04; level dihitung 0x81005378, maks EXP 1000 = level 6/MAX) diisi 1000 untuk semua unit master */
+static void *gundam_maxlevel_thread(void *arg) {
+    (void)arg; int last = -1;
+    for (;;) {
+        sleep(2);
+        uint32_t save = *(const volatile uint32_t *)(MEM + 0x8162EF00u), tbl = *(const volatile uint32_t *)(MEM + 0x8156B144u);
+        if (save < 0x80000000u || save >= 0xB0000000u || tbl < 0x80000000u || tbl >= 0xB0000000u) continue;
+        uint32_t count = *(const volatile uint32_t *)(MEM + tbl + 0xC);
+        if (count == 0 || count > 256) continue;
+        int changed = 0;
+        for (uint32_t i = 0; i < count; i++) {
+            volatile uint32_t *xp = (volatile uint32_t *)(MEM + save + 0x25Cu + 0x4Cu * i + 4u);
+            if (*xp != 1000u) { *xp = 1000u; changed++; }
+        }
+        if (changed != last && changed) { fprintf(stderr, "[cheat] max_unit_level: %d unit diset EXP 1000 (level MAX)\n", changed); last = changed; }
+    }
+    return NULL;
+}
+void gundam_maxlevel_start(void) {
+    if (!switch_config("max_unit_level")) return;
+    pthread_t t; pthread_create(&t, NULL, gundam_maxlevel_thread, NULL); pthread_detach(t);
 }
 
 /* ---- boost tanpa batas (config unlimited_boost): gauge boost pemain = u32 di struct bertanda tangan tetap (dump 3 titik: 10000 penuh, 4620 setengah, 0 kosong).
@@ -373,7 +402,7 @@ void switch_boost_tick(void) {
         frame_no++;
         for (unsigned k = 0; k < sizeof tandai / sizeof *tandai; k++) if (frame_no == tandai[k]) fprintf(stderr, "[waktu] frame game %d: %ld ms sejak main\n", frame_no, gundam_boot_ms());
     }
-    if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); gundam_unlock_units_start(); }
+    if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); gundam_unlock_units_start(); gundam_maxlevel_start(); }
     { static int ta; if (!ta) { ta = 1; if (switch_config("trace_ammo") != 0) { pthread_t t4; pthread_create(&t4, NULL, ammo_trace_thread, NULL); pthread_detach(t4); pthread_t t5; pthread_create(&t5, NULL, ammo_trace3_thread, NULL); pthread_detach(t5); } } }
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;

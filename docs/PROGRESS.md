@@ -501,3 +501,4 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - 5 link skill = level 2,3,4,5,MAX(6) sesuai keterangan pengguna. Data efek ada di Common/CharacterLinkEffect.mbb (indeks master 21; file ada di psarc, tidak ada di repo/eboot), aset visual chr/Unit/%s/Link/link.gtx|g3pt.
 - Semua tipe mencapai MAX pada exp 1000 -> menulis exp=1000 pada unit membuka seluruh link skill (belum diuji; hubungan level->link skill belum dibuktikan lewat kode pemakai CharacterLinkEffect).
 - Save contoh: unit 0 exp=0x51 (81), unit 4 exp=5, lainnya 0.
+- Cheat max_unit_level (CHEAT, default false): EXP semua unit master = 1000 (saat save dibaca id 0..107 + thread tiap 2 s) -> level MAX, link skill terbuka; belum ter-build/teruji.
