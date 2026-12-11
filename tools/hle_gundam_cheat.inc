@@ -162,6 +162,39 @@ static void *gb_fill_thread(void *arg) {
    disalin tiap 50 ms; per jendela ~3 detik dicatat kata 16-bit bernilai 0..999 yang turun tepat 1 (tembakan) dan hampir tidak berubah selain itu
    (tembakan paling banyak puluhan kali, bukan tiap frame seperti timer). Kandidat dicatat ke log dengan awalan [amunisi]; isi ulang (reload) tampil
    sebagai kenaikan. Setelah alamat jelas, cheat unlimited_ammo tinggal menahan nilai itu. Amunisi 8-bit tidak dicakup. */
+
+/* pelacak amunisi 2: HUD memperlihatkan tiga senjata dengan angka (rifle 1..5, saber 1, senjata ke-3 100). Cari tripel kata 32-bit
+   {X, 1, 100} (X<=5, jarak 1..4 kata) di heap, lalu catat tiap X yang berubah (tembak -> turun, reload -> naik). */
+#define AT3_MAX 6000
+static uint32_t at3_addr[AT3_MAX], at3_last[AT3_MAX]; static int at3_n;
+static void at3_scan(void) {
+    int n = 0;
+    for (uint32_t a = 0x90000040u; a < 0xB0000000u - 0x40u && n < AT3_MAX; a += 4) {
+        const uint32_t *w = (const uint32_t *)(MEM + a);
+        if (w[0] != 100u) continue;
+        for (int s = 1; s <= 4; s++) {
+            if (w[-s] == 1u && w[-2 * s] <= 5u && w[-2 * s] >= 1u) { at3_addr[n] = a - 2 * s * 4; at3_last[n] = w[-2 * s]; n++; break; }
+        }
+    }
+    at3_n = n;
+}
+static void *ammo_trace3_thread(void *arg) {
+    (void)arg; int tick = 0, lg = 0;
+    fprintf(stderr, "[amunisi3] pelacak tripel {X,1,100} aktif\n"); fflush(stderr);
+    for (;;) {
+        usleep(100000);
+        if ((tick++ % 100) == 0) { at3_scan(); if (lg < 30) { lg++; fprintf(stderr, "[amunisi3] tripel ditemukan: %d\n", at3_n); fflush(stderr); } continue; }
+        static int dilapor;
+        for (int i = 0; i < at3_n; i++) {
+            const uint32_t v = *(const volatile uint32_t *)(MEM + at3_addr[i]);
+            if (v != at3_last[i]) {
+                if (dilapor < 400 && v <= 5u) { dilapor++; fprintf(stderr, "[amunisi3] %08x: %u -> %u\n", at3_addr[i], at3_last[i], v); }
+                at3_last[i] = v;
+            }
+        }
+    }
+    return NULL;
+}
 #define AT_N 1048576u
 static void *ammo_trace_thread(void *arg) {
     (void)arg;
@@ -341,7 +374,7 @@ void switch_boost_tick(void) {
         for (unsigned k = 0; k < sizeof tandai / sizeof *tandai; k++) if (frame_no == tandai[k]) fprintf(stderr, "[waktu] frame game %d: %ld ms sejak main\n", frame_no, gundam_boot_ms());
     }
     if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); gundam_unlock_units_start(); }
-    { static int ta; if (!ta) { ta = 1; if (switch_config("trace_ammo") != 0) { pthread_t t4; pthread_create(&t4, NULL, ammo_trace_thread, NULL); pthread_detach(t4); } } }
+    { static int ta; if (!ta) { ta = 1; if (switch_config("trace_ammo") != 0) { pthread_t t4; pthread_create(&t4, NULL, ammo_trace_thread, NULL); pthread_detach(t4); pthread_t t5; pthread_create(&t5, NULL, ammo_trace3_thread, NULL); pthread_detach(t5); } } }
     if (on < 0) {
         on = switch_config("unlimited_boost") != 0;
         fprintf(stderr, "[boost] hook swap aktif, unlimited_boost=%d (build 171f59e+)\n", on); fflush(stderr);
