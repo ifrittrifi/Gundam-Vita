@@ -388,22 +388,6 @@ extern "C" int switch_config(const char *key);   // switch_setup.c
 """)
 
 
-def lock_resolution(out):
-    """[PROTEKSI: FIX-BUG] Resolusi render dikunci 1.5 (perintah pemilik, tidak bisa diubah lewat config.ini): baris resolution dihapus
-    dari config.ini dan nilai lama di berkas lama diabaikan (berkas ditulis ulang tanpa baris itu)."""
-    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
-    exact(sw, "static float resolution = 1.5f;", "static const float resolution = 1.5f;   /* TERKUNCI 1.5 */\n#define RESOLUSI_TERKUNCI 1")
-    exact(sw, """        if (group == DISPLAY) {
-            fprintf(f, "# resolusi render 1.0 sampai 5.0 (kelipatan 0.25); 1.0 = 960x544, makin besar makin berat\\n");
-            fprintf(f, "resolution=%.2f\\n", resolution);
-        }
-""", "")
-    cut(sw, '            if (!strcmp(key, "resolution")) {', "            for (unsigned i = 0; i < CONFIG_COUNT; i++) {",
-        '            if (!strcmp(key, "resolution")) { old_format = 1; continue; }   /* terkunci 1.5: baris lama dibuang saat berkas ditulis ulang */\n')
-    exact(sw, "int incomplete = !seen_resolution;", "int incomplete = 0;")
-    exact(sw, "int seen_resolution = 0, old_format = 0;", "int old_format = 0;")
-
-
 def add_unlock_cheat(out):
     """[PROTEKSI: CHEAT] (unlock_everything, max_unit_level, unlimited_gp, parser config numerik) Cheat buka-kunci di memori (config: unlock_everything): isi data0000.bin dipatch sesudah dibaca ke memori game."""
     tools = os.path.dirname(os.path.abspath(__file__))
@@ -680,7 +664,6 @@ int main(int argc, char **argv) {
 
     add_m2c_rebase(out)
     add_unlock_cheat(out)
-    lock_resolution(out)
     add_state_perf(out)
     add_mem_report(out)
     add_mem_dump(out)
