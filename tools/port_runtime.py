@@ -13,6 +13,13 @@ ALLOC = {"8032A9C4": "8032BA18", "8032A9D4": "8032BA28", "8032A9E4": "8032BA38",
          "8032A9F4": "8032BA48", "8032AA04": "8032BA58"}
 
 
+# ============================================================================================================
+# LABEL PEMANGKASAN (baca sebelum membuang kode; daftar lengkap: docs/KODE_DILINDUNGI.md)
+#   [PROTEKSI: FIX-BUG]      perbaikan bug game/port. Jangan dipangkas.
+#   [PROTEKSI: CHEAT]        fungsi cheat yang dipakai pemilik. Jangan dipangkas.
+#   [PROTEKSI: CHEAT-RISET]  alat riset cheat (dump memori). Jangan dipangkas tanpa izin pemilik.
+#   [BOLEH-DIPANGKAS: ...]   diagnostik/log/build; boleh dibuang bila terbukti boros.
+# ============================================================================================================
 def patch(path, table):
     s = open(path, encoding="utf-8").read()
     hit = 0
@@ -42,7 +49,7 @@ def cut(path, begin, end, new=""):
 
 
 def remove_cheats(out):
-    """Buang seluruh menu cheat milik Senran (alamat dan format save-nya tidak berlaku untuk Gundam)."""
+    """[PROTEKSI: FIX-BUG] Buang seluruh menu cheat milik Senran (alamat dan format save-nya tidak berlaku untuk Gundam)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch")
     for path in (os.path.join(out, "TOOLS", "recomp", "hle", "hle_cheat_ninpou.c"),
                  os.path.join(sw, "switch_cheat.c"), os.path.join(sw, "switch_cheat_profile.h")):
@@ -77,7 +84,7 @@ def remove_cheats(out):
 
 
 def remove_parallel(out):
-    """Buang opsi parallel (permintaan pemilik: layar berkedip bila hidup). Kunci yang tidak ada dibaca 0, jadi
+    """[PROTEKSI: FIX-BUG] Buang opsi parallel (permintaan pemilik: layar berkedip bila hidup). Kunci yang tidak ada dibaca 0, jadi
     tumpang tindih game-renderer selalu mati; scene_stream bergantung padanya sehingga ikut dibuang."""
     setup = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     cut(setup, '    { "parallel", 1, PERFORMANCE,', '    { "async_pipeline",')
@@ -86,7 +93,7 @@ def remove_parallel(out):
 
 
 def adapt_profiler(out):
-    """Sampler PC (config profil_pc) bawaan referensi hanya mengenal nama thread Senran: pakai thread Gundam."""
+    """[BOLEH-DIPANGKAS: DIAGNOSTIK] Sampler PC (config profil_pc) bawaan referensi hanya mengenal nama thread Senran: pakai thread Gundam."""
     setup = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     cut(setup, "static int prof_wanted(const char *name) {", "static void prof_sampler(void *arg) {",
         """static int prof_wanted(const char *name) {
@@ -105,7 +112,7 @@ def adapt_profiler(out):
 
 
 def fix_logging(out):
-    """Gundam-Switch.log: satu kunci untuk semua penulis, dan LOG_*_ONCE benar-benar sekali."""
+    """[PROTEKSI: FIX-BUG] Gundam-Switch.log: satu kunci untuk semua penulis, dan LOG_*_ONCE benar-benar sekali."""
     tools = os.path.dirname(os.path.abspath(__file__))
     shutil.copy(os.path.join(tools, "gundam_loglock.c"), os.path.join(out, "SOURCE", "PLATFORM", "switch"))
     exact(os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh"), "-Wl,-z,notext ", "-Wl,-z,notext -Wl,--wrap=_write_r ")
@@ -117,7 +124,7 @@ def fix_logging(out):
 
 
 def lock_surface_sync(out):
-    """surface_sync selalu hidup dan tidak lagi ada di config.ini (menyelesaikan badan Mobile Suit hilang acak)."""
+    """[PROTEKSI: FIX-BUG] surface_sync selalu hidup dan tidak lagi ada di config.ini (menyelesaikan badan Mobile Suit hilang acak)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     exact(sw, '    { "surface_sync", 0, DISPLAY, "true = salin hasil render ke memori game; hanya untuk resolution bulat" },\n', "")
     exact(os.path.join(out, "SOURCE", "PLATFORM", "vita3k_compat", "src", "compat.cpp"),
@@ -125,7 +132,7 @@ def lock_surface_sync(out):
 
 
 def add_config_log(out):
-    """Pembaca config.ini lebih tangguh: BOM editor, huruf besar, titik dua, dan tanda kutip tidak lagi membuat baris dilewati diam-diam."""
+    """[PROTEKSI: FIX-BUG] Pembaca config.ini lebih tangguh: BOM editor, huruf besar, titik dua, dan tanda kutip tidak lagi membuat baris dilewati diam-diam."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     exact(sw, "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n",
           "    FILE *f = fopen(BASE \"/config.ini\", \"r\");\n    if (f) {\n        char line[128], key[64], text[16];\n        while (fgets(line, sizeof line, f)) {\n\n"
@@ -134,7 +141,7 @@ def add_config_log(out):
 
 
 def trim_waste(out):
-    """Pemangkasan pemborosan: diagnostik warisan Senran dimatikan, dan penulisan pipeline cache ke SD tidak lagi menahan thread swap."""
+    """[PEMANGKASAN: boleh diperluas] Pemangkasan pemborosan: diagnostik warisan Senran dimatikan, dan penulisan pipeline cache ke SD tidak lagi menahan thread swap."""
     rend = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src")
     # [vk-tex]: 160 baris log + pembacaan memori per sinkronisasi tekstur
     exact(os.path.join(rend, "vulkan", "texture.cpp"), "        if (logged < 160) {", "        if (false && logged < 160) {")
@@ -199,7 +206,7 @@ def trim_waste(out):
 
 
 def add_surface_sync(out):
-    """Surface sync tanpa pemetaan memori/proteksi halaman (selalu hidup, bukan pilihan config): tiap scene yang menulis target
+    """[PROTEKSI: FIX-BUG] Surface sync tanpa pemetaan memori/proteksi halaman (selalu hidup, bukan pilihan config): tiap scene yang menulis target
     linear disalin dari GPU ke buffer sementara, lalu ke memori game (jalur copy_buffer milik U8U8U8/U4U4U4U4 dipakai untuk semua format)."""
     vk = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan")
     sc = os.path.join(vk, "surface_cache.cpp")
@@ -237,7 +244,7 @@ def add_surface_sync(out):
 
 
 def add_m2c_rebase(out):
-    """Modul m2c_*.elf asli semuanya berbasis 0x81000000. CI memberi tiap modul alamat unik (tools/m2c_rebase.py); pemuat runtime
+    """[PROTEKSI: FIX-BUG] Modul m2c_*.elf asli semuanya berbasis 0x81000000. CI memberi tiap modul alamat unik (tools/m2c_rebase.py); pemuat runtime
     menggeser segmen ke alamat itu (seg0_vaddr tabel modul) dan menerapkan relokasi PT_SCE_RELA sendiri, jadi ELF mentah di SD langsung terbaca."""
     rt = os.path.join(out, "TOOLS", "recomp", "rt_host.c")
     exact(rt, "/* memuat ELF modul Vita (dump terdekripsi", r'''static uint32_t gundam_rd(const uint8_t *p) { uint32_t v; memcpy(&v, p, 4); return v; }
@@ -318,7 +325,7 @@ static int gundam_apply_rela(const uint8_t *b, uint32_t phoff, uint16_t phnum, u
 
 
 def add_obj_cache(out):
-    """Cache objek hasil kompilasi (aktif hanya bila CC_CACHE di-set): kunci = hash keluaran preprocessor + flag, jadi berkas yang
+    """[BOLEH-DIPANGKAS: BUILD] Cache objek hasil kompilasi (aktif hanya bila CC_CACHE di-set): kunci = hash keluaran preprocessor + flag, jadi berkas yang
     tidak berubah tidak dikompilasi ulang walau waktu berkasnya baru; entri yang tidak terpakai pada build ini dibuang."""
     sh = os.path.join(out, "TOOLS", "ci", "switch_compile_check.sh")
     exact(sh, 'export B INC ARCH\n', 'export B INC ARCH\nif [ -n "${CC_CACHE:-}" ]; then mkdir -p "$CC_CACHE"; export CC_CACHE; touch "$B/.stamp"; sleep 1; fi\n[ -n "${CC_BUDGET:-}" ] && export CC_DEADLINE=$(( $(date +%s) + CC_BUDGET ))\n: > "$B/skipped.txt"\n')
@@ -345,7 +352,7 @@ fi""")
 
 
 def add_state_perf(out):
-    """Diagnostik performa: waktu thread renderer per jenis SetState (program, texture, uniform_buffer, ...), dilaporkan tiap 20 detik
+    """[BOLEH-DIPANGKAS: DIAGNOSTIK] Diagnostik performa: waktu thread renderer per jenis SetState (program, texture, uniform_buffer, ...), dilaporkan tiap 20 detik
     sebagai "[perf-state] ..." bila perf_report aktif. Hanya mengukur; tidak mengubah perilaku."""
     f = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "state_set.cpp")
     exact(f, "#include <config/state.h>\n", r"""#include <config/state.h>
@@ -382,7 +389,7 @@ extern "C" int switch_config(const char *key);   // switch_setup.c
 
 
 def add_unlock_cheat(out):
-    """Cheat buka-kunci di memori (config: unlock_everything): isi data0000.bin dipatch sesudah dibaca ke memori game."""
+    """[PROTEKSI: CHEAT] (unlock_everything, max_unit_level, unlimited_gp, parser config numerik) Cheat buka-kunci di memori (config: unlock_everything): isi data0000.bin dipatch sesudah dibaca ke memori game."""
     tools = os.path.dirname(os.path.abspath(__file__))
     io = os.path.join(out, "TOOLS", "recomp", "hle", "hle_io.c")
     exact(io, "#define MAX_FD 256\nstatic int fds[MAX_FD];\n",
@@ -443,7 +450,7 @@ static void write_config(void) {
 
 
 def add_input_log(out):
-    """Catat (maks 30 kali) saat tombol L/R/ZL/ZR berubah, supaya terlihat apakah tombol sampai ke lapisan input."""
+    """[BOLEH-DIPANGKAS: DIAGNOSTIK] Catat (maks 30 kali) saat tombol L/R/ZL/ZR berubah, supaya terlihat apakah tombol sampai ke lapisan input."""
     f = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_input.c")
     exact(f, "#include <stdint.h>\n", "#include <stdint.h>\n#include <stdio.h>\n")
     exact(f, "    hle_input_state.buttons = b;\n",
@@ -454,7 +461,7 @@ def add_input_log(out):
 
 
 def add_save_log(out):
-    """Catat tiap panggilan sceAppUtilSaveDataDataSave/DataRemove ke log (diagnosis autosave yang tidak tersimpan di game versi update)."""
+    """[BOLEH-DIPANGKAS: DIAGNOSTIK] Catat tiap panggilan sceAppUtilSaveDataDataSave/DataRemove ke log (diagnosis autosave yang tidak tersimpan di game versi update)."""
     f = os.path.join(out, "TOOLS", "recomp", "hle", "hle_appdlg.c")
     exact(f, "    uint32_t slot = c->r[0], files = c->r[1], num = c->r[2], req = STACK_ARG(c, 0);\n",
           "    uint32_t slot = c->r[0], files = c->r[1], num = c->r[2], req = STACK_ARG(c, 0);\n"
@@ -477,7 +484,7 @@ def add_save_log(out):
 
 
 def add_mem_report(out):
-    """Baris [mem] di laporan [cpu] (tiap 600 frame): heap malloc yang benar-benar dipakai, bukan angka pesanan heap libnx."""
+    """[BOLEH-DIPANGKAS: DIAGNOSTIK] Baris [mem] di laporan [cpu] (tiap 600 frame): heap malloc yang benar-benar dipakai, bukan angka pesanan heap libnx."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     exact(sw, "#include <reent.h>\n", "#include <reent.h>\n#include <malloc.h>\n")
     exact(sw, '    fprintf(stderr, "[cpu]%s\\n", !readable ? " tidak terbaca" : length ? text : " semua di bawah 3%");\n',
@@ -490,7 +497,7 @@ def add_mem_report(out):
 
 
 def add_mem_dump(out):
-    """Dump memori game (config dump_memori, L3 + R3) untuk riset cheat bar/angka; analisis offline dengan tools/memdiff.py."""
+    """[PROTEKSI: CHEAT-RISET] Dump memori game (config dump_memori, L3 + R3) untuk riset cheat bar/angka; analisis offline dengan tools/memdiff.py."""
     tools = os.path.dirname(os.path.abspath(__file__))
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch")
     with open(os.path.join(tools, "hle_gundam_memdump.inc"), encoding="utf-8") as inc, open(os.path.join(sw, "switch_input.c"), "a", encoding="utf-8") as f:
@@ -511,7 +518,7 @@ def add_mem_dump(out):
 
 
 def move_shaders(out):
-    """Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
+    """[PROTEKSI: FIX-BUG] Cache shader di sdmc:/switch/Gundam-Switch/shaders (bukan .../cache/shaders)."""
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     exact(sw, '    setenv("SENRAN_CACHE", BASE "/cache", 1);\n',
           '    setenv("SENRAN_CACHE", BASE "/cache", 1);\n    mkdir(BASE "/shaders", 0777); setenv("SENRAN_SHADERS", BASE "/shaders", 1);\n')
@@ -522,7 +529,7 @@ def move_shaders(out):
 
 
 def load_shader_cache(out):
-    """Panggil pemuat cache shader; kunci cache = hash sumber penerjemah shader setelah semua patch."""
+    """[PROTEKSI: FIX-BUG] Panggil pemuat cache shader; kunci cache = hash sumber penerjemah shader setelah semua patch."""
     v = os.path.join(out, "THIRD_PARTY", "vita3k")
     files = []
     for sub in ("shader", "gxm"):

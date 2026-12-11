@@ -52,6 +52,7 @@ static void gw_dump(int sample) {
 
 /* Jejak semua thread sekarang juga (tanpa tidur): dipakai pemantau pool saat kerusakan terdeteksi, supaya terlihat fungsi guest
    yang sedang berjalan (penulis blok yang sudah dibebaskan biasanya masih dekat). Dipanggil dari thread lain, aman dipanggil berulang. */
+/* [BOLEH-DIPANGKAS: DIAGNOSTIK] jejak tumpukan untuk [pool-jejak]; hapus bersama pemanggilnya di pool_watch_thread bila bug use-after-free sudah teratasi. */
 void gundam_stack_snapshot(const char *tag) {
     static Handle handles[MAX_TRACKED];
     static struct { char name[32]; unsigned n; u64 pc[GW_DEPTH]; } sn[MAX_TRACKED];

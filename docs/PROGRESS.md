@@ -510,3 +510,4 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Log 2fb94053 (battle, 30 fps terkunci): thread renderer 14-17 ms/frame dari 33,8; rinci: draw=5,9 state=8,9 sync-surface=1,3 (draw/frame 289-416, ~21 us state per draw). Thread game jalur draw hanya 2,3 ms. CPU: renderer 58-61%, NU::Draw::RequestManager 25%, CRI Atom 5-16%.
 - Terbesar = perintah SetState (handle_set_state, state_set.cpp). Ditambahkan add_state_perf (diagnostik saja): log "[perf-state]" tiap 20 s (ms/detik dan jumlah/detik per jenis state: program, texture, uniform_buffer, ...) bila perf_report aktif. Langkah berikut: pangkas state yang terbukti dominan (mis. lewati state identik berulang) berdasarkan log ini.
 - Memori hampir habis (proses terpesan 3185/3189 MB, malloc 2091 MB) dicatat sebagai risiko terpisah.
+- Label pemangkasan ditambahkan di kode dan docs/KODE_DILINDUNGI.md (FIX-BUG / CHEAT dilindungi; diagnostik boleh dipangkas).

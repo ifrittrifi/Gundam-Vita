@@ -14,6 +14,7 @@ static void gc_set(uint8_t *buf, uint64_t off, size_t n, uint64_t pos, uint8_t v
    - flag event 0x4A564+id = 1 untuk id yang diset pada save lengkap (1, 5, 8, 12, 13, 15, 18);
    - unit: saat berkas dibaca, id 0..107 (yang terisi pada save lengkap) status 2 bila masih 0; sisanya oleh gundam_unlock_units_thread di bawah,
      yang membaca jumlah unit dari data master game (tabel di [0x8156B144], +0xC = jumlah) setelah master dimuat. */
+/* [PROTEKSI: CHEAT] unlock_everything + max_unit_level + unlimited_gp (saat save dibaca). */
 void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
     static int logged;
     { const int gp = switch_config("unlimited_gp");   /* GP (uang/poin) di 0x228 (maks game 999999999); nilai config = jumlah GP */
@@ -45,6 +46,7 @@ void gundam_cheat_apply(uint8_t *buf, uint64_t off, size_t n) {
 #include <pthread.h>
 #include <unistd.h>
 /* unit sesuai data master: jumlah unit dibaca dari tabel master game di memori guest setelah dimuat; id yang statusnya 0 dijadikan 2 */
+/* [PROTEKSI: CHEAT] unlock_everything: unit sesuai data master. */
 static void *gundam_unlock_units_thread(void *arg) {
     (void)arg;
     int last = -1;
@@ -71,6 +73,7 @@ void gundam_unlock_units_start(void) {
 }
 
 /* max_unit_level: EXP unit (s32 di slot unit +0x04; level dihitung 0x81005378, maks EXP 1000 = level 6/MAX) diisi 1000 untuk semua unit master */
+/* [PROTEKSI: CHEAT] max_unit_level. */
 static void *gundam_maxlevel_thread(void *arg) {
     (void)arg; int last = -1;
     for (;;) {
@@ -94,6 +97,7 @@ void gundam_maxlevel_start(void) {
 }
 
 /* unlimited_gp: GP (u32 di save+0x228, getter/setter di sekitar 0x810012AA, dijepit 999999999) dijaga penuh di memori */
+/* [PROTEKSI: CHEAT] unlimited_gp. */
 static void *gundam_gp_thread(void *arg) {
     (void)arg; int ok = 0; const uint32_t gp = (uint32_t)switch_config("unlimited_gp");
     for (;;) {
@@ -118,6 +122,7 @@ void gundam_gp_start(void) {
 #include <unistd.h>
 static volatile uint32_t gb_addr[8];
 static volatile int gb_count;
+/* [PROTEKSI: CHEAT] unlimited_boost (gb_*: pola gauge, pemindai, pengisi; jangan dipangkas). */
 static int gb_sig(uint32_t a) {
     /* struct gauge boost PEMAIN: w[7] dan w[11] berbeda antar unit, jadi tidak dipakai; unit AI punya w[12..15] = 0.15f, pemain 1.0f */
     const uint32_t *w = (const uint32_t *)(MEM + a);
@@ -218,6 +223,7 @@ static void *gb_fill_thread(void *arg) {
    {X, 1, 100} (X<=5, jarak 1..4 kata) di heap, lalu catat tiap X yang berubah (tembak -> turun, reload -> naik). */
 #define AT3_MAX 20000
 static uint32_t at3_addr[AT3_MAX], at3_last[AT3_MAX]; static int at3_n;
+/* [BOLEH-DIPANGKAS: DIAGNOSTIK] riset cheat amunisi (ditunda; trace_ammo). */
 static void at3_scan(void) {
     int n = 0;
     for (uint32_t a = 0x90000040u; a < 0xB0000000u - 0x40u && n < AT3_MAX; a += 4) {
@@ -247,6 +253,7 @@ static void *ammo_trace3_thread(void *arg) {
     return NULL;
 }
 #define AT_N 1048576u
+/* [BOLEH-DIPANGKAS: DIAGNOSTIK] riset cheat amunisi (ditunda; trace_ammo). */
 static void *ammo_trace_thread(void *arg) {
     (void)arg;
     static uint16_t prev[2 * AT_N / 2], mx[2 * AT_N / 2]; static uint8_t n1[2 * AT_N / 2], nx[2 * AT_N / 2], nu[2 * AT_N / 2];
@@ -286,6 +293,7 @@ static void *ammo_trace_thread(void *arg) {
 /* diagnostik tanpa menjeda game: tiap 50 ms salin jendela +-1 MB di sekitar struct pemain, hitung kata yang terus turun (nilai <= 10000);
    kata seperti itu adalah kandidat gauge boost "hidup" yang dipakai saat boost ditahan. Dilaporkan maks 8 kali ke log. */
 #define GT_N 1048576u
+/* [BOLEH-DIPANGKAS: DIAGNOSTIK] pelacak boost (hanya riset; pengisian ada di gb_fill_thread). */
 static void *gb_trace_thread(void *arg) {
     (void)arg;
     static uint32_t prev[2 * GT_N / 4]; static uint16_t dec[2 * GT_N / 4], inc[2 * GT_N / 4], mx[2 * GT_N / 4];
@@ -335,6 +343,7 @@ static void *gb_trace_thread(void *arg) {
    pantau headernya tiap 0,2 ms dan catat saat pertama kali tidak valid, supaya langkah loading penyebabnya terlihat dari urutan log. */
 static struct timespec pool_t0;
 /* telusuri daftar blok kosong halaman 0x90480000; kembalikan jumlah blok valid, *bad=1 bila rusak */
+/* [PROTEKSI: FIX-BUG] pool_walk/pool_watch_thread: perbaikan otomatis daftar bebas pool 0x90480000 yang rusak (use-after-free game, penyebab crash/UI ADV). */
 static int pool_walk(int *bad) {
     const uint32_t pg = 0x90480000u; int n = 0; *bad = 0;
     uint32_t node = *(const volatile uint32_t *)(MEM + pg + 8);
@@ -415,6 +424,7 @@ static void *pool_watch_thread(void *arg) {
     }
     return NULL;
 }
+/* [PROTEKSI: CHEAT+FIX-BUG] dipanggil tiap frame: memulai pool_watch (fix) dan thread cheat. Log [waktu] di dalamnya boleh dipangkas. */
 void switch_boost_tick(void) {
     static int on = -1;
     static int pw, frame_no;
