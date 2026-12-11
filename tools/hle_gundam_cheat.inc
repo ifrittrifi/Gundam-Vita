@@ -114,155 +114,8 @@ void gundam_gp_start(void) {
     pthread_t t; pthread_create(&t, NULL, gundam_gp_thread, NULL); pthread_detach(t);
 }
 
-/* ---- boost tanpa batas (config unlimited_boost): gauge boost pemain = u32 di struct bertanda tangan tetap (dump 3 titik: 10000 penuh, 4620 setengah, 0 kosong).
-   Alamat struct ada di heap game dan berubah tiap battle, jadi dicari oleh thread latar tiap 2 detik selama alamat yang tersimpan tidak lagi cocok;
-   nilainya diisi ulang ke 10000 di setiap frame. Struct ditemukan 2 salinan. Tanda tangan eboot lama (w[2]=0x40258200 dst.) tidak ada di eboot baru; tanda tangan sekarang dari dump versi update:
-   gauge 10000/3320/0 di 0x92acb9a0 dan 0x953909f0, w[7]=0xaaaaaa00, w[11]=0xaa000101, w[12..15]=1.0f, tepat 2 kecocokan di tiap dump. */
 #include <pthread.h>
 #include <unistd.h>
-static volatile uint32_t gb_addr[8];
-static volatile int gb_count;
-/* [PROTEKSI: CHEAT] unlimited_boost (gb_*: pola gauge, pemindai, pengisi; jangan dipangkas). */
-static int gb_sig(uint32_t a) {
-    /* struct gauge boost PEMAIN: w[7] dan w[11] berbeda antar unit, jadi tidak dipakai; unit AI punya w[12..15] = 0.15f, pemain 1.0f */
-    const uint32_t *w = (const uint32_t *)(MEM + a);
-    /* w[1] (0 saat diam, 5 saat boost) dan w[5] (1,0 saat diam, 1,25 saat boost) berubah selama boost, jadi tidak diperiksa (log 9b0143d5) */
-    return w[0] <= 10000u && w[3] == 0 && w[4] >= 0x3f000000u && w[4] <= 0x3f800000u
-        && w[8] == 0 && w[9] == 0 && w[10] == 0
-        && w[12] == 0x3f800000u && w[13] == 0x3f800000u && w[14] == 0x3f800000u && w[15] == 0x3f800000u;
-}
-/* pemeriksaan ringan untuk struct yang sudah ditemukan: w[7] dan w[11] berbeda antar unit dan bisa berubah, jadi tidak dipakai */
-static int gb_loose(uint32_t a) {
-    const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[0] <= 10000u && w[3] == 0 && w[8] == 0 && w[9] == 0 && w[10] == 0 && w[12] == 0x3f800000u && w[13] == 0x3f800000u;
-}
-/* gauge boost layout {ffffffff,0,0,maks, NILAI,0,maks,0, ffffffff x4} (log 596b1ab dan 0267ab4d; maks 0x1000). Dipindai langsung dari heap, tidak
-   bergantung pada struct pemain (pada battle struct acuan lama tidak ditemukan sehingga pelacak berhenti dan tidak ada yang diisi). */
-static volatile uint32_t gb2_addr[512]; static volatile int gb2_n;
-static int gb_sig2(uint32_t a) {
-    const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[-1] == w[2] && w[-1] >= 0x800u && w[-1] <= 10000u && w[0] <= w[-1] && w[1] == 0 && w[3] == 0 && w[-2] == 0
-        && w[4] == 0xffffffffu && w[5] == 0xffffffffu && w[6] == 0xffffffffu && w[7] == 0xffffffffu;
-}
-static void gb_scan2(void) {
-    uint32_t found[512]; int n = 0;
-    for (uint32_t a = 0x90000010u; a < 0xB0000000u - 0x40u && n < 512; a += 4) {
-        const uint32_t *w = (const uint32_t *)(MEM + a);
-        if (w[4] == 0xffffffffu && w[7] == 0xffffffffu && w[1] == 0 && w[3] == 0 && w[-1] == w[2] && gb_sig2(a)) found[n++] = a;
-    }
-    static int lg; static int last_n = -1;
-    if (n != last_n && lg++ < 20) {
-        fprintf(stderr, "[boost] pola gauge ditemukan: %d lokasi", n);
-        for (int i = 0; i < n && i < 6; i++) fprintf(stderr, " %08x=%u/%u", found[i], *(const uint32_t *)(MEM + found[i]), *(const uint32_t *)(MEM + found[i] - 4));
-        fprintf(stderr, "\n"); fflush(stderr);
-    }
-    last_n = n;
-    for (int i = 0; i < n; i++) gb2_addr[i] = found[i];
-    gb2_n = n;
-}
-static void *gb_thread(void *arg) {
-    (void)arg;
-    fprintf(stderr, "[boost] thread pindai aktif\n"); fflush(stderr);
-    for (;;) {
-        sleep(2);
-        { static int tick; if (gb2_n == 0 || (tick++ % 3) == 0) gb_scan2(); }
-        int ok = gb_count > 0;
-        for (int i = 0; i < gb_count && ok; i++) if (!gb_loose(gb_addr[i])) ok = 0;
-        if (ok) continue;
-        if (gb_count > 0) {   /* diagnostik: isi struct terakhir saat pemeriksaan gagal */
-            static int lg; const uint32_t *w = (const uint32_t *)(MEM + gb_addr[0]);
-            if (lg++ < 8) { fprintf(stderr, "[boost] struct hilang %08x:", (unsigned)gb_addr[0]); for (int k = 0; k < 16; k++) fprintf(stderr, " %08x", w[k]); fprintf(stderr, "\n"); fflush(stderr); }
-        }
-        uint32_t found[8]; int n = 0; int nc = 0; static int diag_baris;
-        for (uint32_t a = 0x90000000u; a < 0xB0000000u; a += 16) {
-            const uint32_t *w = (const uint32_t *)(MEM + a);
-            if (n < 8 && gb_sig(a)) found[n++] = a;
-            else if (n == 0 && w[0] == 10000u && w[1] == 0 && w[3] == 0 && w[4] >= 0x3f000000u && w[4] <= 0x3f800000u && diag_baris < 12 && nc < 3) {
-                nc++; diag_baris++;   /* diagnostik: kandidat yang mirip gauge tetapi tidak lolos tanda tangan */
-                fprintf(stderr, "[boost] kandidat %08x:", a);
-                for (int k = 0; k < 16; k++) fprintf(stderr, " %08x", w[k]);
-                fprintf(stderr, "\n");
-            }
-        }
-        for (int i = 0; i < n; i++) gb_addr[i] = found[i];
-        static int lf; if (n != gb_count && lf++ < 20) { fprintf(stderr, "[boost] struct gauge ditemukan: %d (%08x %08x)\n", n, n > 0 ? found[0] : 0, n > 1 ? found[1] : 0); fflush(stderr); }
-        gb_count = n;
-    }
-    return NULL;
-}
-/* isi ulang tiap 0,5 ms (bukan hanya sekali per frame) agar pengurangan oleh game tidak sempat terlihat di layar */
-/* kandidat gauge dari pelacak: alamat + nilai tertinggi yang pernah terlihat; diisi ulang oleh gb_fill_thread (maks 4) */
-static volatile uint32_t gb_cand_addr[32]; static volatile int gb_cand_n;
-static void *gb_fill_thread(void *arg) {
-    (void)arg;
-    fprintf(stderr, "[boost] isi-ulang 0,5 ms aktif\n"); fflush(stderr);
-    for (;;) {
-        usleep(500);
-        for (int i = 0; i < gb_count; i++) {
-            uint32_t a = gb_addr[i];
-            if (gb_loose(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
-        }
-        for (int i = 0; i < gb2_n && i < 512; i++) {
-            const uint32_t a = gb2_addr[i];
-            if (gb_sig2(a)) { volatile uint32_t *w = (volatile uint32_t *)(MEM + a); if (w[0] < w[-1]) w[0] = w[-1]; }
-        }
-        /* layout gauge boost (log 596b1ab): {maks, nilai, 0, maks} => w[-1] == w[2] == maks (0x1000), nilai <= maks */
-        for (int i = 0; i < gb_cand_n && i < 32; i++) {
-            volatile uint32_t *w = (volatile uint32_t *)(MEM + gb_cand_addr[i]);
-            if (w[-1] == w[2] && w[-1] >= 0x800u && w[-1] <= 10000u && w[0] < w[-1]) w[0] = w[-1];
-        }
-    }
-    return NULL;
-}
-/* diagnostik tanpa menjeda game: tiap 50 ms salin jendela +-1 MB di sekitar struct pemain, hitung kata yang terus turun (nilai <= 10000);
-   kata seperti itu adalah kandidat gauge boost "hidup" yang dipakai saat boost ditahan. Dilaporkan maks 8 kali ke log. */
-#define GT_N 1048576u
-/* [BOLEH-DIPANGKAS: DIAGNOSTIK] pelacak boost (hanya riset; pengisian ada di gb_fill_thread). */
-static void *gb_trace_thread(void *arg) {
-    (void)arg;
-    static uint32_t prev[2 * GT_N / 4]; static uint16_t dec[2 * GT_N / 4], inc[2 * GT_N / 4], mx[2 * GT_N / 4];
-    uint32_t base = 0; int samples = 0, laporan = 0, sepi = 0;
-    fprintf(stderr, "[boost] pelacak aktif\n"); fflush(stderr);
-    for (;;) {
-        usleep(50000);
-        /* jangkar jendela: pola gauge (gb2, urut naik; ambil median supaya stabil), cadangan struct lama; di battle struct lama tidak ada */
-        uint32_t anchor = 0;
-        { const int n2 = gb2_n; if (n2 > 0) anchor = gb2_addr[n2 / 2]; else if (gb_count > 0) anchor = gb_addr[0]; }
-        if (!anchor) { base = 0; continue; }
-        uint32_t nb = (anchor & ~0xFFFFFu) - GT_N / 2;
-        const uint32_t *cur = (const uint32_t *)(MEM + nb);
-        if (nb != base) { base = nb; samples = 0; memcpy(prev, cur, sizeof prev); memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); memset(mx, 0, sizeof mx); continue; }
-        for (uint32_t i = 0; i < 2 * GT_N / 4; i++) {
-            uint32_t v = cur[i], o = prev[i];
-            if (v != o) { if (v < o && v <= 10000u && o <= 10000u) dec[i]++; else inc[i]++; }
-            if (v <= 10000u && v > mx[i]) mx[i] = (uint16_t)v;
-            prev[i] = v;
-        }
-        if (++samples >= 60) {   /* ~3 detik */
-            int n = 0;
-            for (uint32_t i = 0; i < 2 * GT_N / 4 && n < 6; i++)
-                if (dec[i] >= 6 && dec[i] > inc[i] * 2 && nb + i * 4 != (gb_addr[0] & ~3u) ) {
-                    static uint32_t dicetak[160]; static int n_dicetak; int sudah = 0;
-                    for (int j = 0; j < n_dicetak; j++) if (dicetak[j] == nb + i * 4) sudah = 1;
-                    if (!sudah && n_dicetak < 160) {
-                        dicetak[n_dicetak++] = nb + i * 4;
-                        fprintf(stderr, "[boost] turun-terus %08x nilai=%u maks=%u turun=%u naik=%u | sekitar:", nb + i * 4, cur[i], mx[i], dec[i], inc[i]); n++;
-                        for (int k = -4; k < 8; k++) if (i + k >= 0 && i + k < 2 * GT_N / 4) fprintf(stderr, " %08x", cur[i + k]);
-                        fprintf(stderr, "\n");
-                    }
-                    if (dec[i] >= 6 && i >= 1 && i + 2 < 2 * GT_N / 4 && cur[i - 1] == cur[i + 2] && cur[i - 1] >= 0x800u && cur[i - 1] <= 10000u && cur[i] <= cur[i - 1] && gb_cand_n < 32) {
-                        int dup = 0; for (int j = 0; j < gb_cand_n; j++) if (gb_cand_addr[j] == nb + i * 4) dup = 1;
-                        if (!dup) { gb_cand_addr[gb_cand_n] = nb + i * 4; gb_cand_n++; fprintf(stderr, "[boost] gauge boost %08x (maks %u) diisi ulang\n", nb + i * 4, cur[i - 1]); }
-                    }
-                }
-            if (n) laporan++;
-            else if (sepi++ < 6) fprintf(stderr, "[boost] pelacak hidup: struct=%d, belum ada nilai yang turun-terus\n", gb_count);
-            fflush(stderr);
-            samples = 0; memset(dec, 0, sizeof dec); memset(inc, 0, sizeof inc); memset(mx, 0, sizeof mx);
-        }
-    }
-    return NULL;
-}
 /* diagnostik crash alokator: halaman pool 16-byte di 0x90480000 selalu rusak (kepala daftar blok kosong = 0x18) pada crash stage;
    pantau headernya tiap 0,2 ms dan catat saat pertama kali tidak valid, supaya langkah loading penyebabnya terlihat dari urutan log. */
 static struct timespec pool_t0;
@@ -348,9 +201,8 @@ static void *pool_watch_thread(void *arg) {
     }
     return NULL;
 }
-/* [PROTEKSI: CHEAT+FIX-BUG] dipanggil tiap frame: memulai pool_watch (fix) dan thread cheat. Log [waktu] di dalamnya boleh dipangkas. */
-void switch_boost_tick(void) {
-    static int on = -1;
+/* [PROTEKSI: CHEAT+FIX-BUG] dipanggil tiap frame (hook swap): memulai pool_watch (fix) dan thread cheat. Log [waktu] di dalamnya boleh dipangkas. */
+void gundam_frame_tick(void) {
     static int pw, frame_no;
     {   /* waktu startup: ms sejak main pada frame tertentu (bandingkan dengan [waktu] di awal log) */
         extern long gundam_boot_ms(void);
@@ -359,16 +211,6 @@ void switch_boost_tick(void) {
         for (unsigned k = 0; k < sizeof tandai / sizeof *tandai; k++) if (frame_no == tandai[k]) fprintf(stderr, "[waktu] frame game %d: %ld ms sejak main\n", frame_no, gundam_boot_ms());
     }
     if (!pw) { pw = 1; pthread_t tp; pthread_create(&tp, NULL, pool_watch_thread, NULL); pthread_detach(tp); gundam_unlock_units_start(); gundam_maxlevel_start(); gundam_gp_start(); }
-    if (on < 0) {
-        on = switch_config("unlimited_boost") != 0;
-        fprintf(stderr, "[boost] hook swap aktif, unlimited_boost=%d (build 171f59e+)\n", on); fflush(stderr);
-        if (on) { pthread_t t, t2; pthread_create(&t, NULL, gb_thread, NULL); pthread_detach(t); pthread_create(&t2, NULL, gb_fill_thread, NULL); pthread_detach(t2); pthread_t t3; pthread_create(&t3, NULL, gb_trace_thread, NULL); pthread_detach(t3); }
-    }
-    if (!on) return;
-    for (int i = 0; i < gb_count; i++) {
-        uint32_t a = gb_addr[i];
-        if (gb_loose(a)) { uint32_t *w = (uint32_t *)(MEM + a); if (w[0] < 10000u) w[0] = 10000u; }
-    }
 }
 
 /* menutup fd baca data0000.bin yang masih terbuka (dipakai sceAppUtilSaveDataDataSave sebelum menulis); mengembalikan jumlah yang ditutup */

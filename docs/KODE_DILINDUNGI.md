@@ -14,7 +14,7 @@ Hanya yang berlabel BOLEH-DIPANGKAS atau PEMANGKASAN yang boleh disentuh pemangk
 | add_config_log | tools/port_runtime.py | pembaca config.ini tangguh (BOM, huruf besar, kutip) |
 | add_m2c_rebase | tools/port_runtime.py | modul m2c_* dengan alamat unik |
 | move_shaders, load_shader_cache | tools/port_runtime.py | cache shader di folder yang benar |
-| switch_boost_tick | tools/hle_gundam_cheat.inc | memulai pool_watch (fix) dan thread cheat tiap frame |
+| gundam_frame_tick | tools/hle_gundam_cheat.inc | memulai pool_watch (fix) dan thread cheat tiap frame |
 | pemetaan tombol L/R (varian "2") | tools/hle_gundam.c | L/R fisik -> SCE_CTRL_L1/R1 |
 | HLE lain (kernel, io, alokator, audio, memdump) | tools/hle_gundam*.c/.inc | seluruh isi dianggap fix; jangan dipangkas tanpa analisis |
 | penghapusan ELF stub ai/mot dan jalur ELF `<aset>/Gundam-Switch/PCSE00915/elf/` | tools/port_runtime.py, hle_gundam.c | perintah pemilik, tetap berlaku |
@@ -25,12 +25,11 @@ Hanya yang berlabel BOLEH-DIPANGKAS atau PEMANGKASAN yang boleh disentuh pemangk
 | unlock_everything | gundam_cheat_apply, gundam_unlock_units_thread | stage clear, bintang, unit terbuka |
 | max_unit_level | gundam_cheat_apply, gundam_maxlevel_thread | EXP unit 1000 (level MAX, link skill) |
 | unlimited_gp | gundam_cheat_apply, gundam_gp_thread, parser numerik (cfg_numeric/parse_cfg/cfg_text di add_unlock_cheat) | false = mati, angka = jumlah GP |
-| unlimited_boost | gb_sig/gb_sig2/gb_scan2/gb_thread/gb_fill_thread | pemindai pola gauge + pengisi 0,5 ms |
 | dump_memori | add_mem_dump, hle_gundam_memdump.inc | alat riset cheat; L3+R3 |
 
 ## BOLEH DIPANGKAS (diagnostik)
-gb_trace_thread, gundam_stack_snapshot dan pemanggilnya ([pool-jejak]) setelah bug pool selesai,
-add_state_perf ([perf-state]), add_input_log, add_save_log, add_mem_report, adapt_profiler, add_obj_cache, log [waktu] di switch_boost_tick.
+gundam_stack_snapshot dan pemanggilnya ([pool-jejak]) setelah bug pool selesai,
+add_state_perf ([perf-state]), add_input_log, add_save_log, add_mem_report, adapt_profiler, add_obj_cache, log [waktu] di gundam_frame_tick.
 Pelacak amunisi (trace_ammo) sudah dihapus dari source atas perintah pemilik; cheat amunisi tidak dikerjakan.
 
 ## Aturan pengukuran

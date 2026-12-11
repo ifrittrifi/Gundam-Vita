@@ -388,6 +388,14 @@ extern "C" int switch_config(const char *key);   // switch_setup.c
 """)
 
 
+def resolution_format(out):
+    """[PROTEKSI: FIX-BUG] resolution ditulis dan dilog dengan %g (1.5, bukan 1.50; 1.25 tetap 1.25)."""
+    sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
+    exact(sw, r'fprintf(f, "resolution=%.2f\n", resolution);', r'fprintf(f, "resolution=%g\n", resolution);')
+    exact(sw, r'tidak dikenali, memakai %.2f\n", text, resolution);', r'tidak dikenali, memakai %g\n", text, resolution);')
+    exact(sw, r'fprintf(stderr, "[config] resolution=%.2f\n", resolution);', r'fprintf(stderr, "[config] resolution=%g\n", resolution);')
+
+
 def add_unlock_cheat(out):
     """[PROTEKSI: CHEAT] (unlock_everything, max_unit_level, unlimited_gp, parser config numerik) Cheat buka-kunci di memori (config: unlock_everything): isi data0000.bin dipatch sesudah dibaca ke memori game."""
     tools = os.path.dirname(os.path.abspath(__file__))
@@ -410,8 +418,8 @@ def add_unlock_cheat(out):
     with open(os.path.join(tools, "hle_gundam_cheat.inc"), encoding="utf-8") as inc, open(io, "a", encoding="utf-8") as f:
         f.write(inc.read())
     screen = os.path.join(out, "THIRD_PARTY", "vita3k", "renderer", "src", "vulkan", "screen_renderer.cpp")   # boost tanpa batas: dipanggil tiap frame
-    exact(screen, "void ScreenRenderer::swap_window() {\n", 'extern "C" void switch_boost_tick(void);   // hle_io.c\n\nvoid ScreenRenderer::swap_window() {\n')
-    exact(screen, "    senran_perf::swap_tick();\n", "    senran_perf::swap_tick();\n    switch_boost_tick();\n")
+    exact(screen, "void ScreenRenderer::swap_window() {\n", 'extern "C" void gundam_frame_tick(void);   // hle_io.c\n\nvoid ScreenRenderer::swap_window() {\n')
+    exact(screen, "    senran_perf::swap_tick();\n", "    senran_perf::swap_tick();\n    gundam_frame_tick();\n")
     sw = os.path.join(out, "SOURCE", "PLATFORM", "switch", "switch_setup.c")
     exact(sw, "enum { DISPLAY, PERFORMANCE, DIAGNOSTICS, GROUP_COUNT };", "enum { DISPLAY, PERFORMANCE, CHEAT, DIAGNOSTICS, GROUP_COUNT };")
     exact(sw, '"PERFORMANCE", "DIAGNOSTICS (biarkan false saat bermain biasa)"', '"PERFORMANCE", "CHEAT (hanya di memori; berkas save tidak berubah sampai kamu menyimpan game)", "DIAGNOSTICS (biarkan false saat bermain biasa)"')
@@ -419,7 +427,6 @@ def add_unlock_cheat(out):
           '    { "unlock_everything", 0, CHEAT, "true = semua stage clear + bintang penuh (255 misi) dan semua Gundam di data master terbuka, seperti save lengkap (hanya di memori)" },\n'
           '    { "unlimited_gp", 0, CHEAT, "false = mati; angka (mis. 500000) = GP dijaga tetap sebesar angka itu (maks 999999999; hanya di memori sampai game disimpan)" },\n'
           '    { "max_unit_level", 0, CHEAT, "true = EXP semua Gundam 1000 (level MAX): seluruh link skill level 2..MAX ikut terbuka (hanya di memori sampai game disimpan)" },\n'
-          '    { "unlimited_boost", 0, CHEAT, "true = gauge boost pemain selalu penuh (struct dicari di heap tiap 2 detik; hanya di memori)" },\n'
           '    { "profil_pc", 0, DIAGNOSTICS,')
 
     exact(sw, "static void write_config(void) {\n", r"""/* kunci numerik: false = mati, angka = jumlahnya (maks 999999999) */
@@ -673,6 +680,7 @@ int main(int argc, char **argv) {
 
     add_m2c_rebase(out)
     add_unlock_cheat(out)
+    resolution_format(out)
     add_state_perf(out)
     add_mem_report(out)
     add_mem_dump(out)

@@ -525,3 +525,5 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Lonjakan frame dengan draw sangat sedikit (draw <= 60: 13 lonjakan, 2083 ms; contoh 460 ms di swap#2808 bertepatan dengan 20 baris "[modul] muat ...suprx") = sisi game/pemuatan modul, bukan renderer (panduan bagian 4E). Belum ditangani.
 - panduan_psvita.zip (2803b1cf) identik byte-per-byte dengan panduan_psvita.zip sebelumnya (364bab7d): tiga berkas, tidak ada isi baru.
 - texture_hash_hemat (add_hash_lazy) DIHAPUS atas perintah pemilik; perf-state kembali tanpa hitungan invalidasi.
+
+- unlimited_boost dan seluruh kodenya dihapus atas perintah pemilik (gb_sig/gb_sig2/gb_scan2/gb_thread/gb_fill_thread/gb_trace_thread, entri config, hook di tick). Tidak ada pelacak lain yang dipakai cheat lain. switch_boost_tick diganti nama menjadi gundam_frame_tick (hook swap yang memulai pool_watch dan thread cheat). resolution ditulis/dilog dengan %g (1.5).
