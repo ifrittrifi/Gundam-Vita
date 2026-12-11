@@ -485,4 +485,4 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 ### Build gagal (logs_131592359596.zip, commit 82b30f5)
 - texture.cpp:649 "missing terminating \" character": fprintf [sampler] memakai "\n" di string Python non-raw sehingga jadi baris baru sungguhan di C++. Diperbaiki jadi "\\n" di port_runtime.py; hasil patch diperiksa: baris fprintf utuh.
 
-- Permintaan pengguna (build 8330965): garis sprite tetap ada, jadi add_sprite_fix dihapus total (clamp, bit format di cache sampler, log [sampler]). cache.cpp kembali identik dengan referensi; texture.cpp hanya memuat patch lama (log tekstur dimatikan). Garis hanya hilang di resolution=1.0; penyebab belum diketahui.
+- Permintaan pengguna (build 8330965): garis sprite tetap ada, jadi add_sprite_fix dihapus total (clamp, bit format di cache sampler, log [sampler]). cache.cpp dan texture.cpp hanya memuat patch lama (dump TGA dan log tekstur dimatikan); tidak ada sisa kode sprite. Garis hanya hilang di resolution=1.0; penyebab belum diketahui.
