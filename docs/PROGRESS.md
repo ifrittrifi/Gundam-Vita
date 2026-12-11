@@ -512,3 +512,4 @@ unlock_all_gundam/unlock_all_stage/unlock_all_star/unlock_stage_full diganti sat
 - Memori hampir habis (proses terpesan 3185/3189 MB, malloc 2091 MB) dicatat sebagai risiko terpisah.
 - Label pemangkasan ditambahkan di kode dan docs/KODE_DILINDUNGI.md (FIX-BUG / CHEAT dilindungi; diagnostik boleh dipangkas).
 - trace_ammo dan seluruh pelacak amunisi (ammo_trace_thread, at3_*) dihapus dari source atas perintah pemilik; cheat amunisi dibatalkan.
+- Resolusi dikunci 1.5 (lock_resolution): baris resolution dihapus dari config.ini, nilai lama diabaikan. Saran 'resolution=1.00' sebelumnya dibatalkan.

@@ -13,6 +13,7 @@ Hanya yang berlabel BOLEH-DIPANGKAS atau PEMANGKASAN yang boleh disentuh pemangk
 | lock_surface_sync, add_surface_sync | tools/port_runtime.py | surface sync permanen (badan Mobile Suit hilang acak) |
 | add_config_log | tools/port_runtime.py | pembaca config.ini tangguh (BOM, huruf besar, kutip) |
 | add_m2c_rebase | tools/port_runtime.py | modul m2c_* dengan alamat unik |
+| lock_resolution | tools/port_runtime.py | resolusi render dikunci 1.5, tidak bisa diubah lewat config.ini (perintah pemilik) |
 | move_shaders, load_shader_cache | tools/port_runtime.py | cache shader di folder yang benar |
 | switch_boost_tick | tools/hle_gundam_cheat.inc | memulai pool_watch (fix) dan thread cheat tiap frame |
 | pemetaan tombol L/R (varian "2") | tools/hle_gundam.c | L/R fisik -> SCE_CTRL_L1/R1 |
