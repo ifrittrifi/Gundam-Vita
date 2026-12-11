@@ -85,8 +85,8 @@ static int gb_loose(uint32_t a) {
 static volatile uint32_t gb2_addr[512]; static volatile int gb2_n;
 static int gb_sig2(uint32_t a) {
     const uint32_t *w = (const uint32_t *)(MEM + a);
-    return w[-1] == w[2] && w[-1] >= 0x800u && w[-1] <= 10000u && w[0] <= w[-1] && w[1] == 0 && w[3] == 0 && w[-2] == 0 && w[-3] == 0
-        && w[-4] == 0xffffffffu && w[4] == 0xffffffffu && w[5] == 0xffffffffu && w[6] == 0xffffffffu && w[7] == 0xffffffffu;
+    return w[-1] == w[2] && w[-1] >= 0x800u && w[-1] <= 10000u && w[0] <= w[-1] && w[1] == 0 && w[3] == 0 && w[-2] == 0
+        && w[4] == 0xffffffffu && w[5] == 0xffffffffu && w[6] == 0xffffffffu && w[7] == 0xffffffffu;
 }
 static void gb_scan2(void) {
     uint32_t found[512]; int n = 0;
@@ -171,7 +171,7 @@ static void *ammo_trace_thread(void *arg) {
     for (;;) {
         usleep(50000);
         if (gb2_n == 0) { if ((tick++ % 40) == 0) gb_scan2(); if (gb2_n == 0) { base = 0; continue; } }
-        uint32_t nb = (gb2_addr[0] & ~0xFFFu) - AT_N;
+        uint32_t nb = 0x90200000u;   /* jendela tetap 2 MB: halaman pool objek unit (struct pemain 902827e0, gauge 9027xxxx) */
         const uint16_t *cur = (const uint16_t *)(MEM + nb);
         const uint32_t cnt = 2 * AT_N / 2;
         if (nb != base) { base = nb; samples = 0; memcpy(prev, cur, sizeof prev); memset(n1, 0, sizeof n1); memset(nx, 0, sizeof nx); memset(nu, 0, sizeof nu); memset(mx, 0, sizeof mx); continue; }
